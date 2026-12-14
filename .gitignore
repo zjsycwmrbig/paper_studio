@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.studio.pid
+.DS_Store
+projects/*/build/.run.*
+projects/*/build/*.aux
+projects/*/build/*.log
+projects/*/build/*.out
+projects/*/rendered_figs/

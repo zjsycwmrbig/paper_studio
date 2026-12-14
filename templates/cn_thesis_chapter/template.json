@@ -1,0 +1,28 @@
+{
+  "id": "cn_thesis_chapter",
+  "name": "中文硕博学位论文模板（GB/T 规范）",
+  "category": "cn_thesis",
+  "language": "zh",
+  "venue_examples": [
+    "硕士学位论文",
+    "博士学位论文",
+    "开题/中期技术报告"
+  ],
+  "description": "面向中文硕博学位论文与长篇技术报告：1 绪论起始编号、1.4 倍舒适行距、中英双语摘要、致谢与 GB/T 7714 文献。",
+  "documentclass": "ctexart",
+  "document_options": "UTF8,a4paper,fontset=none,zihao=-4",
+  "style_file": "style.sty",
+  "preferred_engines": [
+    "xelatex",
+    "lualatex"
+  ],
+  "frontmatter_mode": "bilingual_cn_en",
+  "section_start": 1,
+  "twocolumn_body": false,
+  "references_title": "参考文献",
+  "acknowledgment_title": "致谢",
+  "prompt_guide_docs": [
+    "docs/快速上手与协作工作流.md",
+    "docs/JSONL数据结构规范.md"
+  ]
+}

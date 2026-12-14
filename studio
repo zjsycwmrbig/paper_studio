@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DIR="$(cd "$(dirname "$0")" && pwd)"
+PID_FILE="$DIR/.studio.pid"
+SERVER_PY="$DIR/server.py"
+DEFAULT_PORT="8765"
+
+usage() {
+    cat <<'EOF'
+Paper Studio 泛化论文编写工作台 CLI：
+  ./studio templates                                  列出所有内置论文模板
+  ./studio list                                       列出 projects/ 下的所有论文项目
+  ./studio init <项目ID> -t <模板ID> [--title "标题"]  从指定模板初始化一篇新论文项目
+  ./studio start [PORT] [--project <项目ID>]           前台启动网页端（默认端口 8765，Ctrl+C 停止）
+  ./studio stop                                       关闭正在运行的 Paper Studio 服务
+  ./studio status                                     查看当前服务运行状态
+  ./studio compile [--project <项目ID>]               编译指定项目的 paper.jsonl 为完整 PDF 并校验
+  ./studio import <source.tex> --project <项目ID> [--lang zh|en]
+                                                      将已有 LaTeX 稿件导入为逐句 paper.jsonl
+  ./studio snapshot <说明> [--project <项目ID>]        为指定项目创建不可变版本快照
+EOF
+}
+
+find_running_pid() {
+    if [[ -f "$PID_FILE" ]]; then
+        local raw pid
+        raw="$(cat "$PID_FILE" 2>/dev/null || true)"
+        pid="${raw%%:*}"
+        if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+            if tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -Fq "$SERVER_PY"; then
+                echo "$pid"
+                return 0
+            fi
+        fi
+        rm -f "$PID_FILE"
+    fi
+    return 1
+}
+
+read_port_from_pidfile() {
+    if [[ -f "$PID_FILE" ]]; then
+        local raw
+        raw="$(cat "$PID_FILE" 2>/dev/null || true)"
+        if [[ "$raw" == *:* ]]; then
+            echo "${raw#*:}"
+            return 0
+        fi
+    fi
+    echo "$DEFAULT_PORT"
+}
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+    templates)
+        PYTHONPATH="$DIR/tools" python3 - <<'PY'
+from template_registry import list_templates
+for t in list_templates():
+    venues = " / ".join(t.get("venue_examples") or [])
+    print(f"- {t['id']:<20} [{t.get('language','zh')}] {t['name']}")
+    print(f"    适用: {venues}")
+    print(f"    说明: {t.get('description','')}")
+PY
+        ;;
+
+    list)
+        PYTHONPATH="$DIR/tools" python3 - <<'PY'
+from project_manager import list_projects
+projs = list_projects()
+if not projs:
+    print("当前 projects/ 下尚无项目，可执行 ./studio init my_paper -t cn_journal_dzxb 创建。")
+for p in projs:
+    st = p.get("stats") or {}
+    ok = "✅" if p.get("last_build_ok") else "○"
+    print(f"{ok} {p['id']:<22} 模板={p.get('template'):<18} 块数={st.get('blocks',0):<4} 文献={st.get('references',0):<3} 名称={p.get('name')}")
+PY
+        ;;
+
+    init)
+        PYTHONPATH="$DIR/tools" python3 - "$@" <<'PY'
+import argparse, sys
+from project_manager import create_project
+p = argparse.ArgumentParser(prog="./studio init")
+p.add_argument("project_id", help="项目目录标识（英文/数字/下划线）")
+p.add_argument("-t", "--template", default="cn_journal_dzxb", help="模板 ID")
+p.add_argument("--name", default=None, help="项目显示名称")
+p.add_argument("--title", default=None, help="论文初始标题")
+p.add_argument("--overwrite", action="store_true", help="若已存在则覆盖")
+args = p.parse_args()
+info = create_project(args.project_id, args.template, display_name=args.name, title=args.title, overwrite=args.overwrite)
+print(f"✅ 已创建项目: {info['id']} (模板: {info['template']})")
+print(f"   路径: {info['path']}")
+print(f"   下一步: ./studio compile --project {info['id']}  或  ./studio start --project {info['id']}")
+PY
+        ;;
+
+    start)
+        port="$DEFAULT_PORT"
+        proj_arg=()
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                -d|--daemon|--background|-b)
+                    echo "错误：Paper Studio 仅支持前台启动，不支持后台驻留模式。" >&2
+                    exit 2
+                    ;;
+                -p|--port)
+                    port="${2:-}"
+                    shift 2
+                    ;;
+                --project)
+                    proj_arg=(--project "${2:-}")
+                    shift 2
+                    ;;
+                *)
+                    if [[ "$1" =~ ^[0-9]+$ ]]; then
+                        port="$1"
+                        shift
+                    else
+                        echo "未知参数：$1" >&2
+                        usage
+                        exit 2
+                    fi
+                    ;;
+            esac
+        done
+
+        if pid="$(find_running_pid)"; then
+            running_port="$(read_port_from_pidfile)"
+            echo "Paper Studio 已在运行中（PID=$pid，http://127.0.0.1:${running_port}）。"
+            echo "如需重启，请先执行：./studio stop"
+            exit 1
+        fi
+
+        exec python3 "$SERVER_PY" --host 0.0.0.0 --port "$port" "${proj_arg[@]}"
+        ;;
+
+    stop)
+        if ! pid="$(find_running_pid)"; then
+            rm -f "$PID_FILE"
+            echo "Paper Studio 当前未运行。"
+            exit 0
+        fi
+        echo "正在停止 Paper Studio (PID=$pid)..."
+        kill -TERM "$pid" 2>/dev/null || true
+        for _ in $(seq 1 25); do
+            if ! kill -0 "$pid" 2>/dev/null; then
+                rm -f "$PID_FILE"
+                echo "Paper Studio 已停止。"
+                exit 0
+            fi
+            sleep 0.2
+        done
+        kill -KILL "$pid" 2>/dev/null || true
+        rm -f "$PID_FILE"
+        echo "Paper Studio 已强制停止。"
+        ;;
+
+    status)
+        if pid="$(find_running_pid)"; then
+            running_port="$(read_port_from_pidfile)"
+            echo "状态：运行中 (PID=$pid，URL=http://127.0.0.1:${running_port})"
+        else
+            echo "状态：未运行"
+        fi
+        ;;
+
+    compile)
+        exec python3 "$DIR/tools/compiler.py" "$@"
+        ;;
+
+    import)
+        exec python3 "$DIR/tools/import_latex.py" "$@"
+        ;;
+
+    snapshot)
+        PYTHONPATH="$DIR/tools" python3 - "$@" <<'PY'
+import argparse
+from project_manager import resolve_project_dir
+from version_store import create_snapshot
+p = argparse.ArgumentParser(prog="./studio snapshot")
+p.add_argument("message", nargs="?", default="CLI 手动快照")
+p.add_argument("--project", default=None)
+args = p.parse_args()
+pdir = resolve_project_dir(args.project)
+snap = create_snapshot(pdir, message=args.message, author="cli")
+print(f"✅ 已创建快照 {snap['version_id']} ({pdir.name}): {snap['message']}")
+PY
+        ;;
+
+    -h|--help|"")
+        usage
+        ;;
+
+    *)
+        echo "未知命令：$cmd" >&2
+        usage
+        exit 2
+        ;;
+esac

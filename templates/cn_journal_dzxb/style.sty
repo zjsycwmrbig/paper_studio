@@ -1,0 +1,78 @@
+\ProvidesPackage{style}[2026/12/14 Paper Studio CN Journal Template]
+\RequirePackage[left=20mm,right=20mm,top=26mm,bottom=26mm,headheight=14pt,headsep=4mm]{geometry}
+\RequirePackage{amsmath,amssymb,graphicx,booktabs,caption,fancyhdr,hyperref}
+
+\RequirePackage{iftex}
+\ifPDFTeX
+\else
+  \RequirePackage{fontspec}
+  \@ifpackageloaded{ctex}{%
+    \IfFontExistsTF{SimSun}{\setCJKmainfont[AutoFakeBold=2]{SimSun}}{%
+      \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}}{\setCJKmainfont{FandolSong-Regular.otf}}}
+    \IfFontExistsTF{SimHei}{\setCJKsansfont{SimHei}}{%
+      \IfFontExistsTF{Noto Sans CJK SC}{\setCJKsansfont{Noto Sans CJK SC}}{\setCJKsansfont{FandolHei-Regular.otf}}}
+    \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+      \IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{\setmainfont{TeX Gyre Termes}}}
+  }{%
+    \IfFontExistsTF{Noto Serif CJK SC}{\setmainfont[Renderer=HarfBuzz]{Noto Serif CJK SC}}{%
+      \IfFontExistsTF{SimSun}{\setmainfont{SimSun}}{\setmainfont{DejaVu Serif}}}
+    \IfFontExistsTF{Noto Sans CJK SC}{\setsansfont[Renderer=HarfBuzz]{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{SimHei}{\setsansfont{SimHei}}{\setsansfont{DejaVu Sans}}}
+    \newcommand{\zihao}[1]{%
+      \ifnum#1=2 \fontsize{20pt}{26pt}\selectfont
+      \else\ifnum#1=3 \fontsize{16pt}{22pt}\selectfont
+      \else\ifnum#1=4 \fontsize{14pt}{20pt}\selectfont
+      \else\ifnum#1=-4 \fontsize{12pt}{17pt}\selectfont
+      \else\ifnum#1=5 \fontsize{10.5pt}{15pt}\selectfont
+      \else\ifnum#1=-5 \fontsize{9pt}{13pt}\selectfont
+      \else\ifnum#1=6 \fontsize{7.5pt}{11pt}\selectfont
+      \else\normalsize\fi\fi\fi\fi\fi\fi\fi
+    }
+    \ifLuaTeX
+      \directlua{
+        local node_id = node.id
+        local glyph_id = node_id("glyph")
+        local glue_id = node_id("glue")
+        local function is_cjk(c)
+          return (c >= 0x4E00 and c <= 0x9FFF) or (c >= 0x3000 and c <= 0x303F) or (c >= 0xFF00 and c <= 0xFFEF)
+        end
+        luatexbase.add_to_callback("pre_linebreak_filter", function(head)
+          local cur = head
+          while cur do
+            if cur.id == glyph_id and is_cjk(cur.char) and cur.next and cur.next.id == glyph_id then
+              local g = node.new(glue_id)
+              g.width = 0
+              g.stretch = tex.sp("0.15em")
+              g.shrink = tex.sp("0.05em")
+              head = node.insert_after(head, cur, g)
+              cur = g
+            end
+            cur = cur.next
+          end
+          return head
+        end, "paper_studio_cjk_break")
+      }
+    \fi
+    \sloppy
+  }
+\fi
+
+\pagestyle{fancy}\fancyhf{}\fancyhead[C]{\zihao{-5}中文学术期刊投稿草稿（Paper Studio）}
+\fancyfoot[C]{\zihao{-5}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\@ifpackageloaded{ctex}{%
+  \ctexset{
+    section={format=\raggedright\sffamily\bfseries\zihao{4},aftername=\quad,beforeskip=1.0ex,afterskip=.55ex},
+    subsection={format=\raggedright\sffamily\bfseries\zihao{-4},aftername=\quad,beforeskip=.8ex,afterskip=.4ex},
+    subsubsection={format=\raggedright\rmfamily\mdseries\zihao{5},aftername=\quad,beforeskip=.6ex,afterskip=.3ex}
+  }
+}{}
+\setcounter{secnumdepth}{3}
+\setlength{\parindent}{2em}
+\DeclareCaptionFont{sixhao}{\zihao{6}}
+\captionsetup{font=sixhao,labelsep=quad}
+\captionsetup[table]{position=top,font={sixhao,sf}}
+\newcommand{\CNtitle}[1]{\begin{center}\zihao{2}\rmfamily\bfseries #1\par\end{center}\vspace{0.3em}}
+\newcommand{\ENtitle}[1]{\vspace{0.6em}\begin{center}\zihao{4}\bfseries #1\par\end{center}\vspace{0.3em}}
+\newcommand{\field}[2]{\par\noindent{\bfseries #1}\enspace #2\par\vspace{0.25em}}
+\hypersetup{hidelinks}

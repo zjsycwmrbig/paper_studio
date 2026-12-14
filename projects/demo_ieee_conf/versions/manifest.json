@@ -1,0 +1,16 @@
+[
+  {
+    "version_id": "v001_20261214_033729",
+    "filename": "v001_20261214_033729.jsonl",
+    "timestamp": "2026-12-14T03:37:29",
+    "message": "init from template ieee_conference",
+    "author": "system",
+    "sha256": "5be7bad7130bbe57d64823fa20c0087d617163751f47429846ca1e9ac194e3b7",
+    "blocks": 19,
+    "zh_chars": 0,
+    "en_words": 234,
+    "figures": 0,
+    "tables": 1,
+    "references": 2
+  }
+]

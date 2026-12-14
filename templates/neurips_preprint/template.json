@@ -1,0 +1,30 @@
+{
+  "id": "neurips_preprint",
+  "name": "NeurIPS / arXiv 机器学习单栏预印本模板",
+  "category": "en_preprint",
+  "language": "en",
+  "venue_examples": [
+    "NeurIPS",
+    "ICML",
+    "ICLR",
+    "arXiv Preprint"
+  ],
+  "description": "现代 AI/ML 单栏预印本体例：上下粗细横线标题栏、居中摘要、宽敞公式与表格排布，适合理论推导与实验报告。",
+  "documentclass": "article",
+  "document_options": "10pt,letterpaper",
+  "style_file": "style.sty",
+  "preferred_engines": [
+    "pdflatex",
+    "lualatex",
+    "xelatex"
+  ],
+  "frontmatter_mode": "english_neurips",
+  "section_start": 1,
+  "twocolumn_body": false,
+  "references_title": "References",
+  "acknowledgment_title": "Acknowledgments",
+  "prompt_guide_docs": [
+    "docs/快速上手与协作工作流.md",
+    "docs/JSONL数据结构规范.md"
+  ]
+}

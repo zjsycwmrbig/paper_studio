@@ -1,0 +1,5 @@
+# Paper Studio 核心 Web 服务与编译器仅依赖 Python 3.9+ 标准库（零必装第三方包）。
+# 以下为可选加速依赖，用于将矢量 PDF 插图渲染为网页端高清 PNG 预览图（若未安装则自动回退到系统 pdftoppm）：
+# pymupdf>=1.24.0
+# pypdfium2>=4.28.0
+# pypdf>=4.0.0

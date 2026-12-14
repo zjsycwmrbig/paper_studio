@@ -1,0 +1,31 @@
+{
+  "id": "ieee_conference",
+  "name": "IEEE 国际会议双栏模板（INFOCOM / GLOBECOM / ICC）",
+  "category": "en_conference",
+  "language": "en",
+  "venue_examples": [
+    "IEEE INFOCOM",
+    "IEEE GLOBECOM",
+    "IEEE ICC",
+    "IEEE ICDCS",
+    "IEEE S&P"
+  ],
+  "description": "标准 IEEE 双栏国际会议体例：Roman 罗马数字节号、通栏标题与作者栏、Abstract + Index Terms、IEEE 顺序引用。",
+  "documentclass": "article",
+  "document_options": "10pt,letterpaper",
+  "style_file": "style.sty",
+  "preferred_engines": [
+    "pdflatex",
+    "lualatex",
+    "xelatex"
+  ],
+  "frontmatter_mode": "english_ieee",
+  "section_start": 1,
+  "twocolumn_body": true,
+  "references_title": "References",
+  "acknowledgment_title": "Acknowledgment",
+  "prompt_guide_docs": [
+    "docs/快速上手与协作工作流.md",
+    "docs/JSONL数据结构规范.md"
+  ]
+}

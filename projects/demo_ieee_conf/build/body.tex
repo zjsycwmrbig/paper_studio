@@ -1,0 +1,34 @@
+\section{Introduction}
+
+Modern interactive services such as teleoperation and cloud gaming require strict tail-latency guarantees over heterogeneous access links~\cite{doe2024edge}. Although multipath transport can improve resilience, existing designs typically require invasive kernel modifications on both endpoints~\cite{lee2025mp}.
+
+\section{System Design}
+
+At each scheduling epoch, the gateway scores candidate path $i \in \mathcal{P}$ using the composite latency metric defined in~\eqref{eq:ieee_score}.
+
+\begin{equation}\label{eq:ieee_score}
+U_i(t) = \text{RTT}_i(t) + \beta \frac{Q_i(t)}{B_i(t)}
+\end{equation}
+
+\section{Evaluation}
+
+Table~\ref{tab:ieee_eval} summarizes the median latency, P99 tail latency, and average throughput across three representative schemes.
+
+\begin{table}[htbp]
+\centering
+\caption{Performance Comparison Under Dynamic Traces (Sample Data)}\label{tab:ieee_eval}
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Scheme & P50 (ms) & P99 (ms) & Goodput (Mbps) \\
+\midrule
+Single-Path & 41.2 & 164.0 & 45.8 \\
+Static-MP & 37.9 & 118.4 & 48.2 \\
+Proposed & 34.6 & 69.6 & 49.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+
+We presented a lightweight adaptive scheduler for dynamic edge-cloud networks and demonstrated significant P99 latency reductions without endpoint modifications.

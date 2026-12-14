@@ -1,0 +1,12 @@
+{
+  "id": "demo_cn_journal",
+  "name": "示例：中文核心期刊（电子学报体例）",
+  "template": "cn_journal_dzxb",
+  "template_name": "中文核心期刊（双语摘要·电子学报体例）",
+  "language": "zh",
+  "created_at": "2026-12-14T03:37:29",
+  "guide_docs": [
+    "docs/快速上手与协作工作流.md",
+    "docs/JSONL数据结构规范.md"
+  ]
+}

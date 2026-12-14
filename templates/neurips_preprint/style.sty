@@ -1,0 +1,30 @@
+\ProvidesPackage{style}[2026/12/14 Paper Studio NeurIPS/arXiv Preprint Style]
+\RequirePackage[left=1.25in,right=1.25in,top=1.0in,bottom=1.0in]{geometry}
+\RequirePackage{amsmath,amssymb,graphicx,booktabs,caption,fancyhdr,hyperref,xcolor}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[C]{\footnotesize\color{gray} Preprint. Under review.}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\gdef\@papertitle{}
+\gdef\@paperauthors{}
+\newcommand{\PaperTitle}[1]{\gdef\@papertitle{#1}}
+\newcommand{\PaperAuthors}[1]{\gdef\@paperauthors{#1}}
+\newcommand{\PaperMaketitle}{%
+  \begin{center}
+    \noindent\rule{\textwidth}{2pt}\par
+    \vspace{0.9em}
+    {\LARGE\bfseries \@papertitle \par}
+    \vspace{0.7em}
+    \noindent\rule{\textwidth}{0.6pt}\par
+    \vspace{0.9em}
+    {\normalsize \@paperauthors \par}
+    \vspace{0.8em}
+  \end{center}
+}
+\newenvironment{PaperAbstract}{%
+  \begin{center}\textbf{Abstract}\end{center}
+  \begin{quote}\small
+}{\end{quote}\vspace{0.5em}}
+\newcommand{\PaperKeywords}[1]{\begin{quote}\footnotesize\textbf{Keywords:} #1\end{quote}\vspace{0.3em}}
+\newcommand{\PaperCCS}[1]{}
+\hypersetup{colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black}

@@ -1,0 +1,28 @@
+\ProvidesPackage{style}[2026/12/14 Paper Studio IEEE Conference Template]
+\RequirePackage[left=0.68in,right=0.68in,top=0.75in,bottom=1.0in]{geometry}
+\RequirePackage{amsmath,amssymb,graphicx,booktabs,caption,hyperref,cite}
+\RequirePackage{mathptmx}
+\setlength{\columnsep}{0.24in}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{1.5ex plus 0.4ex minus 0.2ex}{0.7ex plus 0.2ex}{\centering\normalfont\normalsize\scshape}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{1.2ex plus 0.3ex minus 0.2ex}{0.5ex plus 0.1ex}{\normalfont\normalsize\itshape}}
+\captionsetup{font=footnotesize,labelfont=bf}
+\gdef\@papertitle{}
+\gdef\@paperauthors{}
+\newcommand{\PaperTitle}[1]{\gdef\@papertitle{#1}}
+\newcommand{\PaperAuthors}[1]{\gdef\@paperauthors{#1}}
+\newcommand{\PaperMaketitle}{%
+  \begin{center}
+    {\LARGE\bfseries \@papertitle \par}
+    \vspace{0.7em}
+    {\normalsize \@paperauthors \par}
+    \vspace{0.6em}
+  \end{center}
+}
+\newenvironment{PaperAbstract}{%
+  \par\noindent{\small\bfseries\itshape Abstract---\ignorespaces}\small\bfseries
+}{\par\vspace{0.4em}}
+\newcommand{\PaperKeywords}[1]{\par\noindent{\small\bfseries\itshape Index Terms---\ignorespaces}{\small\bfseries #1}\par\vspace{0.4em}}
+\newcommand{\PaperCCS}[1]{}
+\hypersetup{hidelinks}

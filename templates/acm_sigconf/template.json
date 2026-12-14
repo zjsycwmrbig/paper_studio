@@ -1,0 +1,31 @@
+{
+  "id": "acm_sigconf",
+  "name": "ACM 计算机顶会双栏模板（SIGCOMM / NSDI / CCS）",
+  "category": "en_conference",
+  "language": "en",
+  "venue_examples": [
+    "ACM SIGCOMM",
+    "ACM CCS",
+    "ACM MobiCom",
+    "ACM CoNEXT",
+    "ACM CHI"
+  ],
+  "description": "ACM SIGCONF 双栏体例：简洁现代无衬线节标题、CCS Concepts 与 Keywords 区块、适合系统/网络/安全顶会。",
+  "documentclass": "article",
+  "document_options": "9.5pt,letterpaper",
+  "style_file": "style.sty",
+  "preferred_engines": [
+    "pdflatex",
+    "lualatex",
+    "xelatex"
+  ],
+  "frontmatter_mode": "english_acm",
+  "section_start": 1,
+  "twocolumn_body": true,
+  "references_title": "References",
+  "acknowledgment_title": "Acknowledgments",
+  "prompt_guide_docs": [
+    "docs/快速上手与协作工作流.md",
+    "docs/JSONL数据结构规范.md"
+  ]
+}

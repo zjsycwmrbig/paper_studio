@@ -1,0 +1,16 @@
+[
+  {
+    "version_id": "v001_20261214_033729",
+    "filename": "v001_20261214_033729.jsonl",
+    "timestamp": "2026-12-14T03:37:29",
+    "message": "init from template cn_journal_dzxb",
+    "author": "system",
+    "sha256": "269b49d575623ebc46574f928692b0452316220f22c69402dcd049b5bb24cace",
+    "blocks": 26,
+    "zh_chars": 631,
+    "en_words": 112,
+    "figures": 0,
+    "tables": 1,
+    "references": 2
+  }
+]

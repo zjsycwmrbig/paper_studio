@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "project_id": "demo_cn_journal",
+  "template": "cn_journal_dzxb",
+  "engine": "lualatex",
+  "timestamp": "2026-12-14T03:37:43",
+  "elapsed_sec": 13.2,
+  "pages": 2,
+  "zh_chars_pdf": 655,
+  "en_words_pdf": 160,
+  "blocks": 26,
+  "pdf_path": "/working_dir/c_270854d9138dd899/artifacts/file_generation/ttl=63d/intermediate/paper-studio/projects/demo_cn_journal/build/main.pdf",
+  "citation_check": {
+    "ok": true,
+    "cited_count": 2,
+    "bib_count": 2,
+    "missing_in_bib": [],
+    "unused_in_bib": [],
+    "first_mismatch": null
+  },
+  "errors": [],
+  "warnings": [],
+  "log_tail": "JKSC(0)/m/n on input line\n 5.\nLaTeX Font Info:    Overwriting symbol font `operators' in version `normal'\n(Font)                  TU/NotoSerifCJKSC(0)/m/n --> TU/NotoSerifCJKSC(0)/m/n o\nn input line 5.\nLaTeX Font Info:    Overwriting math alphabet `\\mathit' in version `normal'\n(Font)                  OT1/cmr/m/it --> TU/NotoSerifCJKSC(0)/m/it on input lin\ne 5.\nLaTeX Font Info:    Overwriting math alphabet `\\mathbf' in version `normal'\n(Font)                  OT1/cmr/bx/n --> TU/NotoSerifCJKSC(0)/b/n on input line\n 5.\nLaTeX Font Info:    Overwriting math alphabet `\\mathsf' in version `normal'\n(Font)                  OT1/cmss/m/n --> TU/NotoSansCJKSC(0)/m/n on input line \n5.\nLaTeX Font Info:    Overwriting math alphabet `\\mathtt' in version `normal'\n(Font)                  OT1/cmtt/m/n --> TU/lmtt/m/n on input line 5.\nLaTeX Font Info:    Overwriting symbol font `operators' in version `bold'\n(Font)                  TU/NotoSerifCJKSC(0)/m/n --> TU/NotoSerifCJKSC(0)/b/n o\nn input line 5.\nLaTeX Font Info:    Overwriting math alphabet `\\mathit' in version `bold'\n(Font)                  OT1/cmr/bx/it --> TU/NotoSerifCJKSC(0)/b/it on input li\nne 5.\nLaTeX Font Info:    Overwriting math alphabet `\\mathsf' in version `bold'\n(Font)                  OT1/cmss/bx/n --> TU/NotoSansCJKSC(0)/b/n on input line\n 5.\nLaTeX Font Info:    Overwriting math alphabet `\\mathtt' in version `bold'\n(Font)                  OT1/cmtt/m/n --> TU/lmtt/b/n on input line 5.\n\n(./frontmatter.tex) (./body.tex\nLaTeX Font Info:    Trying to load font information for U+msa on input line 13.\n\n\n(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd\nFile: umsa.fd 2013/01/14 v3.01 AMS symbols A\n)\nLaTeX Font Info:    Trying to load font information for U+msb on input line 13.\n\n\n(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd\nFile: umsb.fd 2013/01/14 v3.01 AMS symbols B\n)) (./references.tex\n[1{/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}\n\n]) (./innovation.tex)\n[2]\n(/working_dir/c_270854d9138dd899/artifacts/file_generation/ttl=63d/intermediate\n/paper-studio/projects/demo_cn_journal/build/.run.zzuv76te/main.aux)\nPackage rerunfilecheck Info: File `main.out' has not changed.\n(rerunfilecheck)             Checksum: <no file>.\n)\n\nHere is how much of LuaTeX's memory you used:\n 14442 strings out of 478382\n 100000,1977958 words of node,token memory allocated\n 512 words of node memory still in use:\n   6 hlist, 2 vlist, 2 rule, 2 glue, 4 kern, 1 glyph, 8 attribute, 56 glue_spec,\n 8 attribute_list, 1 write nodes\n   avail lists: 2:546,3:331,4:51,5:716,6:87,7:7633,8:45,9:479,10:27,11:209\n 34049 multiletter control sequences out of 65536+600000\n 62 fonts using 481960663 bytes\n 87i,11n,94p,635b,483s stack positions out of 10000i,1000n,20000p,200000b,200000s\n</usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc></usr/share/fonts/openty\npe/noto/NotoSerifCJK-Bold.ttc></usr/share/fonts/opentype/noto/NotoSerifCJK-Regul\nar.ttc></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb>\n</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/sh\nare/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/share/texl\nive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb>\nOutput written on main.pdf (2 pages, 134715 bytes).\n\nPDF statistics: 85 PDF objects out of 1000 (max. 8388607)\n 66 compressed objects within 1 object stream\n 15 named destinations out of 1000 (max. 131072)\n 33 words of extra memory for PDF output out of 10000 (max. 100000000)\n\n"
+}

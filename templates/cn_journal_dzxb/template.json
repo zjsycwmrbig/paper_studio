@@ -1,0 +1,30 @@
+{
+  "id": "cn_journal_dzxb",
+  "name": "中文核心期刊（双语摘要·电子学报体例）",
+  "category": "cn_journal",
+  "language": "zh",
+  "venue_examples": [
+    "电子学报",
+    "计算机学报",
+    "软件学报",
+    "通信学报",
+    "自动化学报"
+  ],
+  "description": "参照《电子学报》双盲投稿体例：0 引言起始编号、中英双语标题/摘要/关键词、顺序编码参考文献与独立创新说明节。",
+  "documentclass": "ctexart",
+  "document_options": "UTF8,a4paper,fontset=none,zihao=5",
+  "style_file": "style.sty",
+  "preferred_engines": [
+    "xelatex",
+    "lualatex"
+  ],
+  "frontmatter_mode": "bilingual_cn_en",
+  "section_start": 0,
+  "twocolumn_body": false,
+  "references_title": "参考文献",
+  "innovation_title": "创新说明",
+  "prompt_guide_docs": [
+    "docs/快速上手与协作工作流.md",
+    "docs/JSONL数据结构规范.md"
+  ]
+}

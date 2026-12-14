@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paper Studio · 逐句 JSONL 论文精读与改稿工作台</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --paper: #ffffff;
+    --border: #e2e8f0;
+    --border-soft: #f1f5f9;
+    --text: #0f172a;
+    --muted: #64748b;
+    --faint: #94a3b8;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --amber-bd: #fcd34d;
+    --rose: #be123c;
+    --rose-bg: #fff1f2;
+    --green: #15803d;
+    --green-bg: #f0fdf4;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Top Bar */
+  header {
+    height: 52px;
+    background: #0f172a;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    gap: 10px;
+    flex-shrink: 0;
+    border-bottom: 1px solid #1e293b;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14.5px; white-space: nowrap; }
+  .brand .stat { background: #1e293b; color: #93c5fd; font-size: 11.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; }
+  .tabs { display: flex; gap: 3px; background: #1e293b; padding: 3px; border-radius: 7px; }
+  .tab-btn {
+    border: none; background: transparent; color: #cbd5e1; padding: 5px 11px; border-radius: 5px;
+    font-size: 12.5px; cursor: pointer; font-weight: 500;
+  }
+  .tab-btn:hover { color: #fff; background: rgba(255,255,255,.08); }
+  .tab-btn.active { background: var(--primary); color: #fff; }
+  .actions { display: flex; align-items: center; gap: 6px; }
+  .btn {
+    border: 1px solid transparent; border-radius: 6px; padding: 5px 10px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-amber { background: #f59e0b; color: #0f172a; font-weight: 600; }
+  .btn-amber:hover { background: #d97706; color: #fff; }
+  .btn-ghost { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+  .btn-ghost:hover { background: #334155; }
+  .btn-light { background: #fff; color: var(--text); border-color: var(--border); }
+  .btn-light:hover { background: #f8fafc; }
+  .btn-danger { background: var(--rose-bg); color: var(--rose); border-color: #fecdd3; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .badge-count { background: #0f172a; color: #fbbf24; padding: 0 6px; border-radius: 999px; font-size: 11px; }
+
+  /* Workspace */
+  .workspace { flex: 1; display: flex; overflow: hidden; }
+
+  /* Compact Left Outline Drawer */
+  aside {
+    width: 236px; background: #fff; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; flex-shrink: 0; transition: width .15s;
+  }
+  aside.collapsed { width: 0; border-right: none; overflow: hidden; }
+  .side-top { padding: 8px 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  .search-input {
+    width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; font-size: 12px; outline: none;
+  }
+  .search-input:focus { border-color: var(--primary); }
+  .filter-row { display: flex; gap: 4px; flex-wrap: wrap; }
+  .chip {
+    font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border);
+    background: #f8fafc; color: var(--muted); cursor: pointer; user-select: none;
+  }
+  .chip.active { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; font-weight: 600; }
+  .rev-progress { display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
+  .rev-prog-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .rev-prog-head strong { color: #15803d; font-weight: 600; }
+  .rev-bar-track { height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .rev-bar-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #16a34a); border-radius: 999px; transition: width .25s ease; width: 0%; }
+  .rev-sub-counts { display: flex; flex-wrap: wrap; gap: 5px; font-size: 10px; color: var(--muted); }
+  .rev-sub-counts span { padding: 0 5px; border-radius: 999px; font-weight: 600; }
+  .rev-sub-counts .sc-chg { background: #ffedd5; color: #c2410c; }
+  .rev-sub-counts .sc-def { background: #ede9fe; color: #6d28d9; }
+  .rev-sub-counts .sc-exp { background: #cffafe; color: #0e7490; }
+  .rev-sub-counts .sc-fix { background: #ffe4e6; color: #be123c; }
+  .outline-list { flex: 1; overflow-y: auto; padding: 6px 5px 24px; }
+  .ol-item {
+    display: flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 5px;
+    cursor: pointer; font-size: 12px; line-height: 1.35; color: #475569; margin-bottom: 1px;
+  }
+  .ol-item:hover { background: #f1f5f9; color: #0f172a; }
+  .ol-item.lv-sec { font-weight: 700; color: #0f172a; margin-top: 7px; background: #f8fafc; padding: 4px 7px; }
+  .ol-item.lv-sub { padding-left: 14px; font-weight: 600; color: #1e293b; margin-top: 3px; }
+  .ol-item.lv-subsub { padding-left: 22px; font-weight: 600; color: #334155; }
+  .ol-item.lv-leaf { padding-left: 20px; font-size: 11.5px; color: #64748b; }
+  .ol-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ol-dots { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .ol-dot { width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; flex-shrink: 0; }
+  .ol-dot-rev { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+  .ol-dot-chg { width: 6px; height: 6px; border-radius: 50%; background: #f97316; flex-shrink: 0; }
+  .ol-dot-def { width: 6px; height: 6px; border-radius: 50%; background: #8b5cf6; flex-shrink: 0; }
+  .ol-dot-exp { width: 6px; height: 6px; border-radius: 50%; background: #06b6d4; flex-shrink: 0; }
+  .ol-dot-fix { width: 6px; height: 6px; border-radius: 50%; background: #f43f5e; flex-shrink: 0; }
+
+  /* Main Scroll Area */
+  main { flex: 1; overflow-y: auto; padding: 14px 16px 70px; }
+  main.pdf-mode { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* 3-Column Tight Document Sheet: [Left Meta 176px] [Center Paper Body] [Right Comment 256px] */
+  .doc-sheet {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .col-header {
+    display: grid;
+    grid-template-columns: 176px minmax(480px, 1fr) 256px;
+    gap: 14px;
+    padding: 0 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--faint);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+  }
+  .col-header div:first-child { text-align: right; display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
+  .col-header div:nth-child(2) { padding: 0 28px; }
+
+  .doc-row {
+    display: grid;
+    grid-template-columns: 176px minmax(480px, 1fr) 256px;
+    gap: 14px;
+    align-items: start;
+  }
+  .doc-row.para-gap .cell-body { padding-top: 10px; }
+  .doc-row.sec-gap .cell-body { padding-top: 18px; }
+
+  /* Left Gutter: Compact Non-Core Metadata (Select, Review Status, ID, chars, citations) */
+  .cell-meta {
+    padding: 3px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--faint);
+  }
+  .meta-id-row { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
+  .sel-cb {
+    width: 14px; height: 14px; accent-color: var(--primary); cursor: pointer;
+    opacity: 0.32; transition: opacity .12s; margin: 0;
+  }
+  .doc-row:hover .sel-cb,
+  .doc-row.is-selected .sel-cb,
+  body.has-selection .sel-cb { opacity: 1; }
+  .rid {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px;
+    color: #64748b;
+    background: #e2e8f0;
+    padding: 1px 5px;
+    border-radius: 3px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .doc-row.is-reviewed .rid { background: #dcfce7; color: #166534; font-weight: 600; }
+  .doc-row.is-changed .rid { background: #ffedd5; color: #c2410c; font-weight: 600; }
+  .doc-row.is-deferred .rid { background: #ede9fe; color: #5b21b6; font-weight: 600; }
+  .doc-row.is-wait_exp .rid { background: #cffafe; color: #155e75; font-weight: 600; }
+  .doc-row.is-needs_fix .rid { background: #ffe4e6; color: #9f1239; font-weight: 600; }
+  .doc-row.has-comment .rid { background: #fde68a; color: #92400e; font-weight: 600; }
+  .doc-row.is-selected .rid { background: #bfdbfe; color: #1d4ed8; font-weight: 600; }
+  .rchars { font-size: 10px; color: #94a3b8; }
+  .rev-split { display: inline-flex; align-items: stretch; border-radius: 999px; overflow: hidden; border: 1px solid #e2e8f0; background: #fff; }
+  .doc-row:hover .rev-split { border-color: #cbd5e1; }
+  .rev-split.st-reviewed { background: #dcfce7; border-color: #86efac; }
+  .rev-split.st-changed { background: #ffedd5; border-color: #fdba74; }
+  .rev-split.st-deferred { background: #ede9fe; border-color: #c4b5fd; }
+  .rev-split.st-wait_exp { background: #cffafe; border-color: #67e8f9; }
+  .rev-split.st-needs_fix { background: #ffe4e6; border-color: #fda4af; }
+  .rev-pill {
+    font-size: 10px; padding: 0 5px 0 6px; cursor: pointer; border: none; background: transparent;
+    color: #94a3b8; line-height: 1.55; transition: all .12s;
+  }
+  .doc-row:hover .rev-pill { color: #475569; }
+  .rev-split.st-reviewed .rev-pill, .rev-split.st-reviewed .rev-caret { color: #15803d; font-weight: 600; }
+  .rev-split.st-changed .rev-pill, .rev-split.st-changed .rev-caret { color: #c2410c; font-weight: 600; }
+  .rev-split.st-deferred .rev-pill, .rev-split.st-deferred .rev-caret { color: #6d28d9; font-weight: 600; }
+  .rev-split.st-wait_exp .rev-pill, .rev-split.st-wait_exp .rev-caret { color: #0e7490; font-weight: 600; }
+  .rev-split.st-needs_fix .rev-pill, .rev-split.st-needs_fix .rev-caret { color: #be123c; font-weight: 600; }
+  .rev-caret {
+    font-size: 9px; padding: 0 5px 0 2px; cursor: pointer; border: none; background: transparent;
+    border-left: 1px solid rgba(148,163,184,0.3); color: #94a3b8; line-height: 1.55;
+  }
+  .rev-pill:hover, .rev-caret:hover { background: rgba(15, 23, 42, 0.06); }
+
+  /* Floating Status Popover Menu */
+  .status-menu {
+    position: fixed;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 4px;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.16);
+    z-index: 95;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 132px;
+  }
+  .status-menu.open { display: flex; }
+  .status-opt {
+    display: flex; align-items: center; gap: 6px; width: 100%;
+    border: none; background: transparent; border-radius: 5px;
+    padding: 5px 8px; font-size: 12px; color: #1e293b; cursor: pointer; text-align: left;
+  }
+  .status-opt:hover { background: #f1f5f9; }
+  .status-opt.active { background: #eff6ff; font-weight: 600; }
+  .status-swatch { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .rcite {
+    font-size: 10px; padding: 0 5px; border-radius: 3px; font-weight: 600;
+    background: #dbeafe; color: #1d4ed8; cursor: pointer; border: none;
+  }
+  .rcite:hover { background: #bfdbfe; }
+  .rcite-none { font-size: 10px; color: #cbd5e1; }
+  .r-actions {
+    display: flex; gap: 6px; justify-content: flex-end; opacity: 0; transition: opacity .12s;
+  }
+  .doc-row:hover .r-actions { opacity: 1; }
+  .r-link {
+    border: none; background: transparent; padding: 0; font-size: 10.5px;
+    color: #64748b; cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+  }
+  .r-link:hover { color: var(--primary); }
+
+  /* Right Gutter: Comment & Revision Box */
+  .cell-comment {
+    padding: 2px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .add-c-btn {
+    align-self: flex-start;
+    border: 1px dashed transparent;
+    background: transparent;
+    color: transparent;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all .12s;
+  }
+  .doc-row:hover .add-c-btn { color: var(--muted); border-color: #cbd5e1; background: rgba(255,255,255,.7); }
+  .add-c-btn:hover { color: var(--amber) !important; border-color: var(--amber-bd) !important; background: var(--amber-bg) !important; }
+
+  .c-box {
+    background: var(--amber-bg);
+    border: 1px solid var(--amber-bd);
+    border-radius: 6px;
+    padding: 5px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 1px 2px rgba(180,83,9,.08);
+  }
+  .c-head { display: flex; justify-content: space-between; align-items: center; }
+  .c-title { font-size: 10.5px; font-weight: 600; color: #92400e; }
+  .c-close {
+    border: none; background: transparent; color: #b45309;
+    cursor: pointer; font-size: 11px; padding: 0 3px;
+  }
+  .c-input {
+    width: 100%; min-height: 36px; border: 1px solid #fde68a; border-radius: 4px;
+    padding: 4px 6px; font-size: 12px; line-height: 1.45; font-family: inherit;
+    resize: vertical; background: #fff; outline: none; color: #1e293b;
+  }
+  .c-input:focus { border-color: #d97706; }
+  .c-foot { display: flex; justify-content: space-between; align-items: center; font-size: 10px; color: #a16207; }
+
+  /* Center Column: Pure Continuous Manuscript Body */
+  .cell-body {
+    background: var(--paper);
+    padding: 2px 30px;
+    border-left: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+    transition: background .12s;
+  }
+  .doc-row:first-of-type .cell-body { border-top: 1px solid #e2e8f0; border-radius: 8px 8px 0 0; padding-top: 22px; }
+  .doc-row:last-of-type .cell-body { border-bottom: 1px solid #e2e8f0; border-radius: 0 0 8px 8px; padding-bottom: 26px; }
+  .doc-row:hover .cell-body { background: #f8fafc; }
+  .doc-row.is-reviewed .cell-body {
+    background: #f0fdf4;
+    border-left: 3px solid #22c55e;
+    padding-left: 28px;
+  }
+  .doc-row.is-reviewed:hover .cell-body { background: #e6f9ed; }
+  .doc-row.is-changed .cell-body {
+    background: #fff7ed;
+    border-left: 3px solid #f97316;
+    padding-left: 28px;
+  }
+  .doc-row.is-changed:hover .cell-body { background: #ffedd5; }
+  .doc-row.is-deferred .cell-body {
+    background: #f5f3ff;
+    border-left: 3px solid #8b5cf6;
+    padding-left: 28px;
+  }
+  .doc-row.is-deferred:hover .cell-body { background: #ede9fe; }
+  .doc-row.is-wait_exp .cell-body {
+    background: #ecfeff;
+    border-left: 3px solid #06b6d4;
+    padding-left: 28px;
+  }
+  .doc-row.is-wait_exp:hover .cell-body { background: #dff8fc; }
+  .doc-row.is-needs_fix .cell-body {
+    background: #fff1f2;
+    border-left: 3px solid #f43f5e;
+    padding-left: 28px;
+  }
+  .doc-row.is-needs_fix:hover .cell-body { background: #ffe4e6; }
+  .doc-row.has-comment .cell-body { background: #fffdf5; border-right: 3px solid #f59e0b; padding-right: 28px; }
+  .doc-row.is-reviewed.has-comment .cell-body {
+    background: linear-gradient(90deg, #effdf3 0%, #f5fcf4 72%, #fffbeb 100%);
+    border-left: 3px solid #22c55e;
+    border-right: 3px solid #f59e0b;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .doc-row.is-changed.has-comment .cell-body {
+    background: linear-gradient(90deg, #fff7ed 0%, #fffaf2 72%, #fffbeb 100%);
+    border-left: 3px solid #f97316;
+    border-right: 3px solid #f59e0b;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .doc-row.is-deferred.has-comment .cell-body {
+    background: linear-gradient(90deg, #f5f3ff 0%, #f8f6ff 72%, #fffbeb 100%);
+    border-left: 3px solid #8b5cf6;
+    border-right: 3px solid #f59e0b;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .doc-row.is-wait_exp.has-comment .cell-body {
+    background: linear-gradient(90deg, #ecfeff 0%, #f2fcfd 72%, #fffbeb 100%);
+    border-left: 3px solid #06b6d4;
+    border-right: 3px solid #f59e0b;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .doc-row.is-needs_fix.has-comment .cell-body {
+    background: linear-gradient(90deg, #fff1f2 0%, #fff5f6 72%, #fffbeb 100%);
+    border-left: 3px solid #f43f5e;
+    border-right: 3px solid #f59e0b;
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+  .doc-row.is-selected .cell-body {
+    background: #eff6ff !important;
+    box-shadow: inset 0 0 0 1.5px #3b82f6;
+  }
+  .doc-row.is-selected.is-reviewed .cell-body {
+    background: #e6f7f0 !important;
+    box-shadow: inset 0 0 0 1.5px #10b981;
+  }
+
+  .sent-text {
+    font-size: 14.5px;
+    line-height: 1.78;
+    color: #0f172a;
+    font-family: "Noto Serif CJK SC", "Songti SC", "SimSun", Georgia, serif;
+  }
+  .sent-text.indent { text-indent: 2em; }
+  .sent-text.en { font-family: "Liberation Serif", "Times New Roman", Georgia, serif; font-size: 13.8px; line-height: 1.65; }
+  .sent-text.abs { font-size: 13.5px; line-height: 1.7; color: #1e293b; }
+  .sent-text.list-item { padding-left: 1.6em; text-indent: -0.9em; }
+  .sent-text.title-cn { font-size: 20px; font-weight: 700; text-align: center; padding: 6px 0 4px; }
+  .sent-text.title-en { font-size: 15px; font-weight: 700; text-align: center; font-family: "Liberation Serif", Georgia, serif; padding: 6px 0 2px; }
+  .sent-text.kw { font-size: 13px; color: #334155; }
+  .sent-text.bibitem { font-size: 12.5px; line-height: 1.55; color: #334155; font-family: "Liberation Serif", "Noto Serif CJK SC", serif; }
+
+  .sec-h1 { font-size: 17px; font-weight: 700; color: #0f172a; padding: 4px 0 2px; border-bottom: 1px solid #e2e8f0; }
+  .sec-h2 { font-size: 15px; font-weight: 700; color: #1e293b; padding: 3px 0 1px; }
+  .sec-h3 { font-size: 14px; font-weight: 600; color: #334155; padding: 2px 0; }
+  .group-label { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 2px; }
+
+  /* Outline Mode Center Line */
+  .gist-line {
+    font-size: 13.5px; line-height: 1.55; color: #1e293b;
+    display: flex; align-items: baseline; gap: 6px;
+  }
+  .gist-bullet { color: #94a3b8; font-size: 11px; flex-shrink: 0; }
+
+  /* Inline Figures, Tables, Equations */
+  .fig-block { padding: 8px 0; }
+  .fig-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .fig-item { text-align: center; }
+  .fig-item img { max-width: 100%; height: auto; cursor: zoom-in; border: 1px solid #e2e8f0; border-radius: 4px; background: #fff; }
+  .fig-subcap { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  .fig-caption { text-align: center; font-size: 12.5px; color: #334155; margin-top: 5px; font-weight: 600; }
+
+  .tbl-block { padding: 8px 0; overflow-x: auto; }
+  .tbl-caption { text-align: center; font-size: 12.5px; font-weight: 700; color: #0f172a; margin-bottom: 5px; }
+  table.paper-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.paper-tbl thead tr:first-child th { border-top: 1.8px solid #0f172a; }
+  table.paper-tbl thead tr:last-child th { border-bottom: 1px solid #334155; }
+  table.paper-tbl tbody tr:last-child td { border-bottom: 1.8px solid #0f172a; }
+  table.paper-tbl th, table.paper-tbl td { padding: 4px 6px; text-align: right; white-space: nowrap; }
+  table.paper-tbl th:first-child, table.paper-tbl td:first-child,
+  table.paper-tbl th:nth-child(2), table.paper-tbl td:nth-child(2) { text-align: left; }
+
+  .eq-block {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 14px; margin: 2px 0; background: #f8fafc; border-radius: 5px;
+    font-family: "Liberation Serif", ui-monospace, serif; font-size: 14px;
+  }
+
+  /* PDF & Versions */
+  .pdf-toolbar {
+    padding: 8px 14px; background: #fff; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .pdf-status { font-size: 12.5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .status-ok { color: var(--green); font-weight: 600; }
+  .status-err { color: var(--rose); font-weight: 600; }
+  .pdf-frame { flex: 1; width: 100%; border: none; background: #525659; }
+
+  .ver-panel { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .ver-row {
+    background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .ver-row.current { border-color: var(--primary); background: #f8fbff; }
+  .diff-pre {
+    background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; overflow-x: auto;
+    font-size: 11.5px; line-height: 1.5; max-height: 340px; white-space: pre;
+  }
+  .diff-add { color: #86efac; }
+  .diff-del { color: #fda4af; }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none;
+    align-items: center; justify-content: center; z-index: 100; padding: 18px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 10px; width: min(820px, 100%); max-height: 86vh;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.25);
+  }
+  .modal-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 14px;
+  }
+  .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .modal-foot { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .prompt-area {
+    width: 100%; min-height: 320px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; line-height: 1.55; padding: 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: #f8fafc;
+  }
+  .lightbox-img { max-width: 92vw; max-height: 88vh; background: #fff; padding: 10px; border-radius: 8px; }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff;
+    padding: 9px 15px; border-radius: 7px; font-size: 12.5px;
+    opacity: 0; transform: translateY(8px); transition: all .18s; pointer-events: none; z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Floating Multi-Select Batch Action Bar */
+  .batch-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translate(-50%, 16px);
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+    z-index: 45;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .18s ease;
+    font-size: 12.5px;
+  }
+  .batch-bar.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+  }
+  .batch-count {
+    font-weight: 700;
+    color: #93c5fd;
+    padding-right: 6px;
+    border-right: 1px solid #334155;
+    white-space: nowrap;
+  }
+  .batch-hint { font-size: 11px; color: #94a3b8; font-weight: 400; margin-left: 4px; }
+  .btn-green { background: #16a34a; color: #fff; }
+  .btn-green:hover { background: #15803d; }
+  .btn-orange { background: #ea580c; color: #fff; }
+  .btn-orange:hover { background: #c2410c; }
+  .btn-purple { background: #7c3aed; color: #fff; }
+  .btn-purple:hover { background: #6d28d9; }
+  .btn-cyan { background: #0891b2; color: #fff; }
+  .btn-cyan:hover { background: #0e7490; }
+  .btn-rose { background: #e11d48; color: #fff; }
+  .btn-rose:hover { background: #be123c; }
+  .btn-indigo { background: #4f46e5; color: #fff; }
+  .btn-indigo:hover { background: #4338ca; }
+  .btn-dark { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+  .btn-dark:hover { background: #334155; color: #fff; }
+
+  /* Multi-Block Group Comment Cards */
+  .cell-comment { gap: 5px; }
+  .gc-box {
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 6px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 1px 2px rgba(67, 56, 202, 0.08);
+  }
+  .gc-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .gc-title { font-size: 10.5px; font-weight: 700; color: #3730a3; }
+  .gc-ids { display: flex; flex-wrap: wrap; gap: 3px; }
+  .gc-id-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 9.5px; padding: 0 4px; border-radius: 3px;
+    background: #e0e7ff; color: #3730a3; cursor: pointer;
+  }
+  .gc-id-chip.rev { background: #dcfce7; color: #166534; }
+  .gc-text {
+    font-size: 12px; line-height: 1.45; color: #1e1b4b; white-space: pre-wrap;
+    word-break: break-word; background: #fff; border: 1px solid #e0e7ff;
+    border-radius: 4px; padding: 4px 6px;
+  }
+  .gc-foot { display: flex; justify-content: flex-end; gap: 8px; font-size: 10.5px; }
+  .gc-ref-pill {
+    align-self: flex-start;
+    font-size: 10.5px; padding: 2px 7px; border-radius: 4px;
+    background: #eef2ff; border: 1px solid #c7d2fe; color: #4338ca;
+    cursor: pointer; text-align: left;
+  }
+  .gc-ref-pill:hover { background: #e0e7ff; }
+  .gc-modal-blocks {
+    max-height: 180px; overflow-y: auto; border: 1px solid var(--border);
+    border-radius: 6px; background: #f8fafc; padding: 6px 8px;
+    display: flex; flex-direction: column; gap: 4px; font-size: 12px;
+  }
+  .gc-modal-item { display: flex; align-items: center; gap: 6px; color: #334155; }
+  .gc-modal-item .gist-s { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Right Comment Quick-Jump Rail */
+  .comment-rail {
+    width: 196px; background: var(--paper); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; flex-shrink: 0;
+    transition: width .15s; user-select: none; position: relative;
+  }
+  .comment-rail.collapsed { width: 30px; }
+  .rail-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 7px 8px; border-bottom: 1px solid var(--border);
+    background: #f8fafc; font-size: 12px; font-weight: 600; color: var(--text);
+  }
+  .rail-head-title { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .rail-badge {
+    background: #fef3c7; color: var(--amber); border: 1px solid var(--amber-bd);
+    border-radius: 999px; padding: 0 6px; font-size: 10px; font-weight: 700; line-height: 16px;
+  }
+  .rail-badge.empty { background: #f1f5f9; color: var(--faint); border-color: var(--border); }
+  .rail-toggle {
+    border: 1px solid var(--border); background: #fff; color: var(--muted);
+    border-radius: 4px; width: 22px; height: 22px; font-size: 12px; line-height: 1;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .rail-toggle:hover { color: var(--text); border-color: #cbd5e1; background: #f1f5f9; }
+  .rail-nav {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    padding: 6px 8px 4px;
+  }
+  .rail-btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    border-radius: 4px; padding: 3px 0; font-size: 11px; cursor: pointer;
+    transition: background .12s, border-color .12s, color .12s;
+  }
+  .rail-btn:hover:not(:disabled) { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber); }
+  .rail-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .rail-status {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 8px 6px; border-bottom: 1px solid var(--border);
+    font-size: 10px; color: var(--muted);
+  }
+  .rail-status strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rail-body { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+  .rail-list {
+    flex: 1; min-width: 0; overflow-y: auto; padding: 6px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .rail-empty {
+    padding: 20px 8px; text-align: center; font-size: 11px; line-height: 1.5; color: var(--faint);
+  }
+  .rail-item {
+    border: 1px solid var(--border); border-left: 3px solid #f59e0b;
+    background: #fffdf7; border-radius: 5px; padding: 5px 6px;
+    cursor: pointer; text-align: left; width: 100%;
+    transition: border-color .12s, background .12s, box-shadow .12s;
+  }
+  .rail-item:hover { background: var(--amber-bg); border-color: var(--amber-bd); border-left-color: #d97706; }
+  .rail-item.is-group { border-left-color: #6366f1; background: #fafbff; }
+  .rail-item.is-group:hover { background: #eef2ff; border-color: #c7d2fe; border-left-color: #4f46e5; }
+  .rail-item.active {
+    border-color: var(--primary); border-left-color: var(--primary);
+    background: #eff6ff; box-shadow: 0 0 0 1px rgba(37, 99, 235, .18);
+  }
+  .rail-item-top {
+    display: flex; align-items: center; gap: 4px; font-size: 10px; margin-bottom: 2px;
+  }
+  .rail-idx { color: var(--faint); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .rail-id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600;
+    color: var(--amber); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .rail-item.is-group .rail-id { color: #4338ca; }
+  .rail-item.active .rail-id { color: var(--primary); }
+  .rail-snip {
+    font-size: 11px; line-height: 1.35; color: #334155;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; word-break: break-all;
+  }
+  .rail-track {
+    width: 14px; flex-shrink: 0; position: relative;
+    background: #f8fafc; border-left: 1px solid #eef2f7;
+  }
+  .rail-tick {
+    position: absolute; left: 2px; right: 2px; height: 5px; min-height: 5px;
+    border-radius: 2px; background: #f59e0b; border: none; padding: 0;
+    cursor: pointer; transform: translateY(-50%); opacity: .82;
+    transition: transform .1s, opacity .1s, background .1s;
+  }
+  .rail-tick:hover { opacity: 1; transform: translateY(-50%) scaleY(1.5); z-index: 2; }
+  .rail-tick.is-group { background: #6366f1; }
+  .rail-tick.active { background: var(--primary); left: 1px; right: 1px; height: 7px; opacity: 1; z-index: 3; }
+
+  /* Collapsed compact vertical strip */
+  .rail-collapsed-bar {
+    display: none; flex-direction: column; align-items: center; gap: 6px;
+    padding: 7px 2px; height: 100%; background: #f8fafc;
+  }
+  .comment-rail.collapsed .rail-expanded { display: none; }
+  .comment-rail.collapsed .rail-collapsed-bar { display: flex; }
+  .rail-expanded { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .rail-vert-label {
+    writing-mode: vertical-rl; font-size: 11px; font-weight: 600; color: var(--muted);
+    letter-spacing: 2px; cursor: pointer; padding: 4px 2px;
+  }
+  .rail-vert-label:hover { color: var(--text); }
+  .rail-mini-btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    border-radius: 4px; width: 22px; height: 22px; font-size: 12px; line-height: 1;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .rail-mini-btn:hover:not(:disabled) { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber); }
+  .rail-mini-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .rail-collapsed-track {
+    flex: 1; width: 12px; position: relative; margin: 4px 0;
+    background: #eef2f7; border-radius: 6px;
+  }
+
+  /* Flash highlight after jumping to a commented row */
+  @keyframes commentJumpFlash {
+    0%   { box-shadow: 0 0 0 3px rgba(37, 99, 235, .55); background-color: #dbeafe; }
+    65%  { box-shadow: 0 0 0 3px rgba(37, 99, 235, .28); background-color: #eff6ff; }
+    100% { box-shadow: none; }
+  }
+  .doc-row.jump-flash .cell-comment,
+  .doc-row.jump-flash .cell-body {
+    animation: commentJumpFlash 1.25s ease-out;
+  }
+
+  /* Multi-project switcher & Template gallery */
+  .proj-switcher {
+    display: inline-flex; align-items: center; gap: 6px; margin-left: 4px;
+  }
+  .proj-select {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 8px; font-size: 12.5px; color: var(--ink); font-weight: 600;
+    max-width: 210px; cursor: pointer;
+  }
+  .proj-select:focus { outline: none; border-color: var(--accent); }
+  .tpl-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px; margin-top: 8px;
+  }
+  .tpl-card {
+    border: 1.5px solid var(--border); border-radius: 9px; padding: 10px 12px;
+    cursor: pointer; background: #fff; transition: all .15s;
+  }
+  .tpl-card:hover { border-color: #93c5fd; background: #f8fafc; }
+  .tpl-card.selected { border-color: var(--accent); background: #eff6ff; box-shadow: 0 0 0 2px rgba(37,99,235,.14); }
+  .tpl-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+  .tpl-name { font-weight: 700; font-size: 13px; color: var(--ink); }
+  .tpl-lang { font-size: 11px; padding: 1px 6px; border-radius: 99px; background: #e2e8f0; color: #334155; font-weight: 600; }
+  .tpl-venues { font-size: 11px; color: #2563eb; margin-bottom: 4px; }
+  .tpl-desc { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .np-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  .np-field label { font-size: 12px; font-weight: 600; color: var(--ink); }
+  .np-field input {
+    border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px;
+    font-size: 13px; color: var(--ink);
+  }
+  .np-field input:focus { outline: none; border-color: var(--accent); }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <button class="btn btn-ghost" id="btnToggleSide" title="折叠/展开左侧目录" style="padding:4px 8px;">☰</button>
+    <span>Paper Studio</span>
+    <span class="proj-switcher">
+      <select class="proj-select" id="projectSelect" title="切换当前论文项目"></select>
+      <button class="btn btn-ghost" id="btnNewProject" title="从内置模板新建论文项目" style="padding:4px 8px;font-size:12px;">+ 新建</button>
+    </span>
+    <span class="stat" id="statsPill">加载中…</span>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="reader">📖 逐句精读</button>
+    <button class="tab-btn" data-tab="outline">📋 精炼大纲</button>
+    <button class="tab-btn" data-tab="pdf">📄 完整 PDF</button>
+    <button class="tab-btn" data-tab="versions">🕒 版本回溯</button>
+  </div>
+  <div class="actions">
+    <button class="btn btn-ghost" id="btnGitPull" title="从远端 origin 拉取最新 Git 提交并刷新内容">⬇ 拉取 Git</button>
+    <button class="btn btn-ghost" id="btnSnap">💾 快照</button>
+    <button class="btn btn-primary" id="btnCompile">���️ 编译 PDF</button>
+    <button class="btn btn-amber" id="btnPrompt">📋 复制修改提示词 <span class="badge-count" id="commentCount">0</span></button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside id="sidebar">
+    <div class="side-top">
+      <input class="search-input" id="searchInput" placeholder="搜索句 ID / 正文 / 大纲…">
+      <div class="filter-row">
+        <span class="chip active" data-filter="all">全部</span>
+        <span class="chip" data-filter="changed">新改动</span>
+        <span class="chip" data-filter="unreviewed">未审核</span>
+        <span class="chip" data-filter="reviewed">已审核</span>
+        <span class="chip" data-filter="deferred">延后</span>
+        <span class="chip" data-filter="wait_exp">待实验</span>
+        <span class="chip" data-filter="needs_fix">待改</span>
+        <span class="chip" data-filter="commented">已点评</span>
+        <span class="chip" data-filter="cited">有引用</span>
+        <span class="chip" data-filter="media">图表</span>
+        <span class="chip active" id="chipHideRefs">折叠文献</span>
+      </div>
+      <div class="rev-progress">
+        <div class="rev-prog-head">
+          <span>审核进度</span>
+          <strong id="revProgText">0 / 0 (0%)</strong>
+        </div>
+        <div class="rev-bar-track"><div class="rev-bar-fill" id="revBarFill"></div></div>
+        <div class="rev-sub-counts" id="revSubCounts"></div>
+      </div>
+    </div>
+    <div class="outline-list" id="outlineList"></div>
+  </aside>
+
+  <main id="mainArea"></main>
+
+  <div id="commentRail" class="comment-rail" aria-label="点评快速跳转条">
+    <div class="rail-expanded">
+      <div class="rail-head">
+        <div class="rail-head-title">
+          <span>点评跳转</span>
+          <span class="rail-badge empty" id="railBadge">0</span>
+        </div>
+        <button class="rail-toggle" data-rail-action="toggle" title="折叠右侧点评跳转条">»</button>
+      </div>
+      <div class="rail-nav">
+        <button class="rail-btn" data-rail-step="first" title="首个点评 (Alt+Home)">首个</button>
+        <button class="rail-btn" data-rail-step="prev" title="上一个点评 (Alt+[)">上个</button>
+        <button class="rail-btn" data-rail-step="next" title="下一个点评 (Alt+])">下个</button>
+        <button class="rail-btn" data-rail-step="last" title="末尾点评 (Alt+End)">末个</button>
+      </div>
+      <div class="rail-status">
+        <strong id="railPos">0 / 0</strong>
+        <span id="railHint">Alt+[ / ]</span>
+      </div>
+      <div class="rail-body">
+        <div class="rail-list" id="railList"></div>
+        <div class="rail-track" id="railTrack" title="按全文位置分布，点击跳转"></div>
+      </div>
+    </div>
+    <div class="rail-collapsed-bar">
+      <button class="rail-toggle" data-rail-action="toggle" title="展开右侧点评跳转条">«</button>
+      <span class="rail-badge empty" id="railBadgeMini" style="padding:0 4px;">0</span>
+      <button class="rail-mini-btn" data-rail-step="first" title="首个点评 (Alt+Home)">⟪</button>
+      <button class="rail-mini-btn" data-rail-step="prev" title="上一个点评 (Alt+[)">‹</button>
+      <button class="rail-mini-btn" data-rail-step="next" title="下一个点评 (Alt+])">›</button>
+      <div class="rail-collapsed-track" id="railTrackMini" title="按全文位置分布，点击跳转"></div>
+      <div class="rail-vert-label" data-rail-action="toggle" title="展开右侧点评跳转条">点评</div>
+    </div>
+  </div>
+</div>
+
+<!-- Prompt Modal -->
+<div class="modal-bg" id="promptModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>全文修改提示词（对应 paper.jsonl 逐句块）</span>
+      <button class="btn btn-light" onclick="closeModal('promptModal')">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--muted);">已按论文顺序列出所有已点评块（格式：<code>块 [ID]（大意）：修改要求</code>）。复制到对话即可驱动大模型直接更新 <code>paper.jsonl</code> 并重编 PDF。</div>
+      <textarea class="prompt-area" id="promptText"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="btnClearComments">清空全部点评</button>
+      <button class="btn btn-primary" id="btnCopyPrompt">一键复制全部提示词</button>
+    </div>
+  </div>
+</div>
+
+<!-- JSON / LaTeX Modal -->
+<div class="modal-bg" id="jsonModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span id="jsonModalTitle">查看 / 编辑块</span>
+      <button class="btn btn-light" onclick="closeModal('jsonModal')">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div id="jsonModalHint" style="font-size:12px;color:var(--muted);"></div>
+      <input class="search-input" id="jsonCommitMsg" placeholder="修改说明（保存时自动先建历史快照）">
+      <textarea class="prompt-area" id="jsonEditor" style="min-height:360px;"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-light" onclick="closeModal('jsonModal')">关闭</button>
+      <button class="btn btn-primary" id="btnSaveJson">保存并创建快照</button>
+    </div>
+  </div>
+</div>
+
+<!-- Group Comment Modal -->
+<div class="modal-bg" id="groupCommentModal">
+  <div class="modal" style="width:min(680px,92vw);">
+    <div class="modal-head">
+      <span id="gcModalTitle">多块联合点评</span>
+      <button class="btn btn-light" onclick="closeModal('groupCommentModal')">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--muted);">已关联以下块（绿色标签表示已审核块，导出提示词时将自动高亮提醒）：</div>
+      <div class="gc-modal-blocks" id="gcModalBlocks"></div>
+      <textarea class="prompt-area" id="gcModalInput" style="min-height:140px;font-family:inherit;" placeholder="输入针对这组块的联合修改意见（例如：合并精简、调整段落衔接、统一术语口径等）…"></textarea>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="btnDeleteGroupComment" style="display:none;margin-right:auto;" onclick="deleteCurrentGroupComment()">删除此联合点评</button>
+      <button class="btn btn-light" onclick="closeModal('groupCommentModal')">取消</button>
+      <button class="btn btn-amber" onclick="saveGroupComment(true)">保存并复制提示词</button>
+      <button class="btn btn-primary" onclick="saveGroupComment(false)">保存联合点评</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Project Modal -->
+<div class="modal-bg" id="newProjectModal">
+  <div class="modal" style="width:min(780px,94vw);">
+    <div class="modal-head">
+      <span>新建论文项目（从内置模板初始化）</span>
+      <button class="btn btn-light" onclick="closeModal('newProjectModal')">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:12px;">
+        <div class="np-field">
+          <label for="npIdInput">项目目录 ID（英文/数字/下划线）</label>
+          <input id="npIdInput" placeholder="例如：my_infocom_2026" />
+        </div>
+        <div class="np-field">
+          <label for="npTitleInput">论文初始标题（可选，稍后可随时修改）</label>
+          <input id="npTitleInput" placeholder="留空则使用模板默认示例标题" />
+        </div>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--ink);margin-top:4px;">选择论文模板：</div>
+      <div class="tpl-grid" id="tplGrid"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-light" onclick="closeModal('newProjectModal')">取消</button>
+      <button class="btn btn-primary" id="btnConfirmNewProject" onclick="submitNewProject()">创建并切换</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="modal-bg" id="lightboxModal" onclick="closeModal('lightboxModal')">
+  <img class="lightbox-img" id="lightboxImg" src="" alt="preview">
+</div>
+
+<div class="batch-bar" id="batchBar">
+  <span class="batch-count">已选 <span id="batchCountNum">0</span> 块<span class="batch-hint">Shift+点可连选</span></span>
+  <button class="btn btn-indigo" onclick="openGroupCommentModal()">💬 联合点评</button>
+  <button class="btn btn-green" onclick="markSelectedStatus('reviewed')">✓ 已审核</button>
+  <button class="btn btn-orange" onclick="markSelectedStatus('changed')">✨ 新改动</button>
+  <button class="btn btn-purple" onclick="markSelectedStatus('deferred')">⏸ 延后处理</button>
+  <button class="btn btn-cyan" onclick="markSelectedStatus('wait_exp')">🧪 待补实验</button>
+  <button class="btn btn-rose" onclick="markSelectedStatus('needs_fix')">⚠ 待重点改</button>
+  <button class="btn btn-dark" onclick="markSelectedStatus('unreviewed')">↺ 未审核</button>
+  <button class="btn btn-amber" onclick="copySelectedPrompt()">📋 导出提示词</button>
+  <button class="btn btn-dark" onclick="selectAllVisible()">全选</button>
+  <button class="btn btn-dark" onclick="clearSelection()" title="Esc 清空">✕</button>
+</div>
+
+<div class="status-menu" id="statusMenu"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const REVIEW_STORAGE_KEY = 'paper_studio_reviews_fallback_v1';
+const GROUP_COMMENT_STORAGE_KEY = 'paper_studio_group_comments_fallback_v1';
+const state = {
+  tab: 'reader',
+  filter: 'all',
+  hideRefs: true,
+  search: '',
+  blocks: [],
+  comments: {},
+  groupComments: [],
+  reviews: {},
+  latestDiff: { base_sha: '', latest_sha: '', latest_subject: '', is_dirty: false, blocks: {} },
+  selectedIds: new Set(),
+  lastSelectedId: null,
+  editingGroupId: null,
+  editingGroupBlockIds: [],
+  openEditors: new Set(),
+  activeCommentKey: null,
+  build: {},
+  versions: [],
+  git: {},
+  projectId: new URLSearchParams(window.location.search).get('project') || '',
+  project: null,
+  template: null,
+  projects: [],
+  templates: [],
+  selectedNewTemplateId: 'cn_journal_dzxb',
+  jsonlPath: '',
+  activeDiff: null,
+  editingBlockId: null,
+  pdfCacheBust: Date.now(),
+};
+
+const REVIEW_STATUS_META = {
+  unreviewed: { short: '○ 未审', full: '未审核', promptTag: '', dotCls: '', color: '#94a3b8' },
+  reviewed:   { short: '✓ 已审', full: '已审核', promptTag: '【已审核】', dotCls: 'ol-dot-rev', color: '#22c55e' },
+  changed:    { short: '✨ 新改动', full: '新改动', promptTag: '【新改动】', dotCls: 'ol-dot-chg', color: '#f97316' },
+  deferred:   { short: '⏸ 延后', full: '延后处理', promptTag: '【延后处理】', dotCls: 'ol-dot-def', color: '#8b5cf6' },
+  wait_exp:   { short: '🧪 待实验', full: '待补实验/数据', promptTag: '【待补实验】', dotCls: 'ol-dot-exp', color: '#06b6d4' },
+  needs_fix:  { short: '⚠ 待改', full: '待重点修改', promptTag: '【待重点修改】', dotCls: 'ol-dot-fix', color: '#f43f5e' },
+};
+const REVIEW_STATUS_ORDER = ['reviewed', 'changed', 'deferred', 'wait_exp', 'needs_fix', 'unreviewed'];
+
+function getLatestDiffInfo(bid) {
+  return (state.latestDiff && state.latestDiff.blocks) ? state.latestDiff.blocks[bid] : null;
+}
+
+function getReviewStatus(bid) {
+  const entry = state.reviews[bid];
+  const diffInfo = getLatestDiffInfo(bid);
+  const latestSha = (state.latestDiff && state.latestDiff.latest_sha) || '';
+  if (diffInfo && latestSha && (!entry || entry.ack_sha !== latestSha)) {
+    return 'changed';
+  }
+  if (!entry) return 'unreviewed';
+  if (entry.status && REVIEW_STATUS_META[entry.status]) return entry.status;
+  return entry.reviewed ? 'reviewed' : 'unreviewed';
+}
+
+function isReviewed(bid) {
+  return getReviewStatus(bid) === 'reviewed';
+}
+
+function getBlockGroupComments(bid) {
+  return (state.groupComments || []).filter(g => Array.isArray(g.block_ids) && g.block_ids.includes(bid));
+}
+
+function hasAnyComment(bid) {
+  const c = state.comments[bid];
+  if (c && (c.comment || '').trim()) return true;
+  return getBlockGroupComments(bid).length > 0;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showToast(msg, ms = 2400) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openLightbox(src) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightboxModal').classList.add('open');
+}
+
+function withProject(url) {
+  if (!state.projectId) return url;
+  if (url.includes('project=')) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}project=${encodeURIComponent(state.projectId)}`;
+}
+async function apiGet(url) { return (await fetch(withProject(url))).json(); }
+async function apiPost(url, body) {
+  const payload = Object.assign({}, body || {});
+  if (state.projectId && !payload.project && url !== '/api/projects/create') {
+    payload.project = state.projectId;
+  }
+  const r = await fetch(withProject(url), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  });
+  return { status: r.status, data: await r.json() };
+}
+
+function filteredBlocks() {
+  const q = state.search.trim().toLowerCase();
+  return state.blocks.filter(b => {
+    if (state.hideRefs && b.type === 'bibitem' && !q) return false;
+    if (state.filter === 'changed') {
+      if (getReviewStatus(b.id) !== 'changed') return false;
+    } else if (state.filter === 'unreviewed') {
+      if (getReviewStatus(b.id) !== 'unreviewed') return false;
+    } else if (state.filter === 'reviewed') {
+      if (getReviewStatus(b.id) !== 'reviewed') return false;
+    } else if (state.filter === 'deferred') {
+      if (getReviewStatus(b.id) !== 'deferred') return false;
+    } else if (state.filter === 'wait_exp') {
+      if (getReviewStatus(b.id) !== 'wait_exp') return false;
+    } else if (state.filter === 'needs_fix') {
+      if (getReviewStatus(b.id) !== 'needs_fix') return false;
+    } else if (state.filter === 'commented') {
+      if (!hasAnyComment(b.id)) return false;
+    } else if (state.filter === 'cited') {
+      if (!(b.citations && b.citations.length) && !['section', 'subsection'].includes(b.type)) return false;
+    } else if (state.filter === 'media') {
+      if (!['figure', 'table', 'equation', 'section', 'subsection'].includes(b.type)) return false;
+    }
+    if (q) {
+      const hay = [b.id, b.gist, b.plain_text, (b.citations || []).join(' ')].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function updateStats() {
+  const sents = state.blocks.filter(b => ['sentence','abstract_cn','abstract_en','innovation'].includes(b.type)).length;
+  const pages = state.build?.pages || '?';
+  const zh = state.build?.zh_chars_pdf || 0;
+  const reviewable = state.blocks.filter(b => b.type !== 'bibitem');
+  const revDone = reviewable.filter(b => getReviewStatus(b.id) === 'reviewed').length;
+  const chgCnt = reviewable.filter(b => getReviewStatus(b.id) === 'changed').length;
+  const defCnt = reviewable.filter(b => getReviewStatus(b.id) === 'deferred').length;
+  const expCnt = reviewable.filter(b => getReviewStatus(b.id) === 'wait_exp').length;
+  const fixCnt = reviewable.filter(b => getReviewStatus(b.id) === 'needs_fix').length;
+  const pct = reviewable.length ? Math.round((revDone / reviewable.length) * 100) : 0;
+  const gitSha = state.git?.sha ? ` · git:${state.git.sha}` : '';
+  document.getElementById('statsPill').textContent = `${state.blocks.length} 块（${sents} 句）· 已审 ${revDone}/${reviewable.length}${chgCnt ? ` · 新改动 ${chgCnt}` : ''} · ${pages} 页 · ${zh} 字${gitSha}`;
+  const cCount = Object.values(state.comments).filter(c => c && (c.comment || '').trim()).length
+    + (state.groupComments || []).filter(g => (g.comment || '').trim()).length;
+  document.getElementById('commentCount').textContent = cCount;
+  const pt = document.getElementById('revProgText');
+  const pf = document.getElementById('revBarFill');
+  const sc = document.getElementById('revSubCounts');
+  if (pt) pt.textContent = `${revDone} / ${reviewable.length} (${pct}%)`;
+  if (pf) pf.style.width = `${pct}%`;
+  if (sc) {
+    const parts = [];
+    const diffTip = state.latestDiff?.base_sha
+      ? `对比 ${state.latestDiff.base_sha} → ${state.latestDiff.latest_sha}（${state.latestDiff.latest_subject || ''}）`
+      : '最近版本改动';
+    if (chgCnt) parts.push(`<span class="sc-chg" title="${esc(diffTip)}">新改动 ${chgCnt}</span>`);
+    if (defCnt) parts.push(`<span class="sc-def">延后 ${defCnt}</span>`);
+    if (expCnt) parts.push(`<span class="sc-exp">待实验 ${expCnt}</span>`);
+    if (fixCnt) parts.push(`<span class="sc-fix">待改 ${fixCnt}</span>`);
+    sc.innerHTML = parts.join('');
+  }
+  updateBatchBar();
+  renderCommentRail();
+}
+
+function updateBatchBar() {
+  const n = state.selectedIds.size;
+  document.body.classList.toggle('has-selection', n > 0);
+  const bar = document.getElementById('batchBar');
+  const num = document.getElementById('batchCountNum');
+  if (num) num.textContent = n;
+  if (bar) bar.classList.toggle('show', n > 0 && (state.tab === 'reader' || state.tab === 'outline'));
+}
+
+function renderOutline() {
+  const list = document.getElementById('outlineList');
+  const items = filteredBlocks();
+  list.innerHTML = items.map(b => {
+    let cls = 'lv-leaf';
+    if (b.type === 'section') cls = 'lv-sec';
+    else if (b.type === 'subsection') cls = 'lv-sub';
+    else if (b.type === 'subsubsection') cls = 'lv-subsub';
+    const hasC = hasAnyComment(b.id);
+    const st = getReviewStatus(b.id);
+    const meta = REVIEW_STATUS_META[st];
+    return `<div class="ol-item ${cls}" title="[${esc(b.id)}] ${esc(b.gist)}（${meta.full}）" onclick="jumpToBlock('${esc(b.id)}')">
+      <span class="ol-text">${esc(b.gist)}</span>
+      <span class="ol-dots">
+        ${meta.dotCls ? `<span class="${meta.dotCls}" title="${meta.full}"></span>` : ''}
+        ${hasC ? '<span class="ol-dot" title="有点评"></span>' : ''}
+      </span>
+    </div>`;
+  }).join('');
+}
+
+function jumpToBlock(bid) {
+  if (state.tab === 'pdf' || state.tab === 'versions') setTab('reader');
+  setTimeout(() => {
+    const el = document.getElementById('row-' + bid);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const body = el.querySelector('.cell-body');
+      if (body) {
+        body.style.background = '#dbeafe';
+        setTimeout(() => body.style.background = '', 900);
+      }
+    }
+  }, 40);
+}
+
+function renderTableHtml(b) {
+  const fmt = s => esc(s).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  const thead = (b.headers || []).map(r => '<tr>' + r.map(c => `<th>${fmt(c)}</th>`).join('') + '</tr>').join('');
+  const tbody = (b.rows || []).map(r => '<tr>' + r.map(c => `<td>${fmt(c)}</td>`).join('') + '</tr>').join('');
+  return `<div class="tbl-block">
+    <div class="tbl-caption">表 ${b.tab_num || ''}　${esc(b.caption_plain || b.caption || '')}</div>
+    <table class="paper-tbl"><thead>${thead}</thead><tbody>${tbody}</tbody></table>
+  </div>`;
+}
+
+function renderFigureHtml(b) {
+  const imgs = (b.figures || []).map(f => `<div class="fig-item">
+    <img src="${withProject(`/rendered_figs/${encodeURIComponent(f.png)}?t=${state.pdfCacheBust}`)}" alt="${esc(f.file)}" onclick="openLightbox(this.src)">
+    ${f.subcaption ? `<div class="fig-subcap">${esc(f.subcaption)}</div>` : ''}
+  </div>`).join('');
+  return `<div class="fig-block">
+    <div class="fig-grid">${imgs}</div>
+    <div class="fig-caption">图 ${b.fig_num || ''}　${esc(b.caption_plain || b.caption || '')}</div>
+  </div>`;
+}
+
+function renderRightCommentCell(b) {
+  const cObj = state.comments[b.id] || {};
+  const hasC = Boolean((cObj.comment || '').trim());
+  const isOpen = hasC || state.openEditors.has(b.id);
+  const gcs = getBlockGroupComments(b.id);
+
+  let gcHtml = '';
+  for (const g of gcs) {
+    const orderedIds = state.blocks.filter(x => g.block_ids.includes(x.id)).map(x => x.id);
+    const anchorId = orderedIds[0] || g.block_ids[0];
+    if (anchorId === b.id) {
+      const chips = orderedIds.map(id =>
+        `<span class="gc-id-chip ${isReviewed(id) ? 'rev' : ''}" title="${isReviewed(id) ? '已审核块，点击跳转' : '点击跳转'}" onclick="jumpToBlock('${esc(id)}')">${esc(id)}${isReviewed(id) ? '✓' : ''}</span>`
+      ).join('');
+      gcHtml += `<div class="gc-box">
+        <div class="gc-head">
+          <span class="gc-title">🔗 联合点评（${orderedIds.length} 块）</span>
+          <button class="c-close" style="color:#4338ca;" title="删除联合点评" onclick="deleteGroupComment('${esc(g.id)}')">✕</button>
+        </div>
+        <div class="gc-ids">${chips}</div>
+        <div class="gc-text">${esc(g.comment)}</div>
+        <div class="gc-foot">
+          <button class="r-link" style="color:#4338ca;" onclick="openGroupCommentModal('${esc(g.id)}')">编辑</button>
+          <button class="r-link" style="color:#4338ca;" onclick="copyGroupPrompt('${esc(g.id)}')">复制提示词</button>
+        </div>
+      </div>`;
+    } else {
+      gcHtml += `<button class="gc-ref-pill" title="属于联合点评（锚点：${esc(anchorId)}），点击编辑" onclick="openGroupCommentModal('${esc(g.id)}')">🔗 联合点评 ×${orderedIds.length}（见 ${esc(anchorId)}）</button>`;
+    }
+  }
+
+  let singleHtml = '';
+  if (!isOpen) {
+    singleHtml = `<button class="add-c-btn" onclick="openCommentBox('${esc(b.id)}')">+ 点评</button>`;
+  } else {
+    singleHtml = `<div class="c-box">
+      <div class="c-head">
+        <span class="c-title">点评</span>
+        <button class="c-close" title="收起/清除" onclick="closeOrClearComment('${esc(b.id)}')">✕</button>
+      </div>
+      <textarea class="c-input" id="cinput-${esc(b.id)}"
+        placeholder="输入对 [${esc(b.id)}] 的修改意见…"
+        oninput="scheduleSaveComment('${esc(b.id)}')">${esc(cObj.comment || '')}</textarea>
+      <div class="c-foot">
+        <span id="csave-${esc(b.id)}">${hasC ? '已保存' : '自动保存'}</span>
+        <button class="r-link" style="color:#92400e;" onclick="copySinglePrompt('${esc(b.id)}')">复制提示词</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="cell-comment">${gcHtml}${singleHtml}</div>`;
+}
+
+function renderCenterCell(b, prev, isOutline) {
+  const isNewPara = !prev || prev.para_id !== b.para_id;
+
+  if (b.type === 'section') return `<div class="cell-body"><div class="sec-h1">${esc(b.gist)}</div></div>`;
+  if (b.type === 'subsection') return `<div class="cell-body"><div class="sec-h2">${esc(b.gist)}</div></div>`;
+  if (b.type === 'subsubsection') return `<div class="cell-body"><div class="sec-h3">${esc(b.gist)}</div></div>`;
+
+  if (isOutline) {
+    return `<div class="cell-body">
+      <div class="gist-line"><span class="gist-bullet">▪</span><span>${esc(b.gist)}</span></div>
+    </div>`;
+  }
+
+  // Reader mode: pure continuous academic manuscript
+  if (b.type === 'title_cn') return `<div class="cell-body"><div class="sent-text title-cn">${esc(b.plain_text)}</div></div>`;
+  if (b.type === 'title_en') return `<div class="cell-body"><div class="sent-text title-en">${esc(b.plain_text)}</div></div>`;
+  if (b.type === 'keywords_cn') return `<div class="cell-body"><div class="sent-text kw"><strong>关键词：</strong>${esc(b.plain_text)}</div></div>`;
+  if (b.type === 'keywords_en') return `<div class="cell-body"><div class="sent-text kw en"><strong>Key words: </strong>${esc(b.plain_text)}</div></div>`;
+  if (b.type === 'abstract_cn') {
+    const lead = isNewPara ? '<strong>摘　要：</strong>' : '';
+    return `<div class="cell-body"><div class="sent-text abs">${lead}${esc(b.plain_text)}</div></div>`;
+  }
+  if (b.type === 'abstract_en') {
+    const lead = isNewPara ? '<strong>Abstract: </strong>' : '';
+    return `<div class="cell-body"><div class="sent-text abs en">${lead}${esc(b.plain_text)}</div></div>`;
+  }
+  if (b.type === 'figure') return `<div class="cell-body">${renderFigureHtml(b)}</div>`;
+  if (b.type === 'table') return `<div class="cell-body">${renderTableHtml(b)}</div>`;
+  if (b.type === 'equation') {
+    const eqBody = b.latex.replace(/\\begin\{equation\}|\\end\{equation\}|\\label\{[^}]+\}/g, '').trim();
+    return `<div class="cell-body"><div class="eq-block"><span>${esc(eqBody)}</span><strong>(${b.eq_num || ''})</strong></div></div>`;
+  }
+  if (b.type === 'bibitem') {
+    const hdr = (!prev || prev.type !== 'bibitem') ? '<div class="sec-h1" style="margin-bottom:6px;">参考文献</div>' : '';
+    return `<div class="cell-body">${hdr}<div class="sent-text bibitem">${esc(b.plain_text)}</div></div>`;
+  }
+  if (b.type === 'innovation') {
+    const hdr = (!prev || prev.type !== 'innovation') ? '<div class="sec-h1" style="margin-bottom:6px;">创新说明</div>' : '';
+    const indentCls = isNewPara ? 'indent' : '';
+    return `<div class="cell-body">${hdr}<div class="sent-text ${indentCls}">${esc(b.plain_text)}</div></div>`;
+  }
+
+  // Regular prose sentence
+  let cls = 'sent-text';
+  let prefix = '';
+  if (b.list_role === 'item') {
+    const isNewItem = !prev || prev.para_id !== b.para_id || prev.item_idx !== b.item_idx;
+    cls += ' list-item';
+    if (isNewItem) {
+      prefix = b.list_env === 'enumerate' ? `${b.item_idx}. ` : '• ';
+    }
+  } else if (isNewPara) {
+    cls += ' indent';
+  }
+  return `<div class="cell-body"><div class="${cls}">${esc(prefix)}${esc(b.plain_text)}</div></div>`;
+}
+
+function getRefLookup() {
+  const map = {};
+  for (const b of state.blocks) {
+    if (b.type === 'bibitem' && b.cite_key) {
+      map[b.cite_key] = b;
+    }
+  }
+  return map;
+}
+
+function showCiteDetails(bid) {
+  const b = state.blocks.find(x => x.id === bid);
+  if (!b || !(b.citations || []).length) return;
+  const refMap = getRefLookup();
+  const lines = b.citations.map(k => {
+    const rb = refMap[k];
+    return rb ? `${rb.plain_text}\n  (key: ${k})` : `[?] ${k}`;
+  });
+  document.getElementById('jsonModalTitle').textContent = `块 [${bid}] 的引文详情（共 ${b.citations.length} 篇）`;
+  document.getElementById('jsonModalHint').textContent = `句意：${b.gist}`;
+  document.getElementById('jsonCommitMsg').style.display = 'none';
+  document.getElementById('btnSaveJson').style.display = 'none';
+  document.getElementById('jsonEditor').readOnly = true;
+  document.getElementById('jsonEditor').value = lines.join('\n\n');
+  document.getElementById('jsonModal').classList.add('open');
+}
+
+function showLatestDiffModal(bid) {
+  const b = state.blocks.find(x => x.id === bid);
+  const d = getLatestDiffInfo(bid);
+  if (!b || !d) return;
+  const baseSha = state.latestDiff?.base_sha || '上一版';
+  const latestSha = state.latestDiff?.latest_sha || '当前';
+  const subj = state.latestDiff?.latest_subject || '';
+  document.getElementById('jsonModalTitle').textContent = `块 [${bid}] 新改动对比（${baseSha} → ${latestSha}）`;
+  document.getElementById('jsonModalHint').textContent = d.kind === 'added'
+    ? `本块为本次提交新增块（${subj}）`
+    : `提交说明：${subj}`;
+  document.getElementById('jsonCommitMsg').style.display = 'none';
+  document.getElementById('btnSaveJson').style.display = 'none';
+  document.getElementById('jsonEditor').readOnly = true;
+  document.getElementById('jsonEditor').value = d.kind === 'added'
+    ? `【新增内容】\n${b.plain_text}\n\n【LaTeX】\n${b.latex}`
+    : `【旧版 (${baseSha})】\n${d.prev_plain}\n\n【新版 (${latestSha})】\n${b.plain_text}\n\n【旧版 LaTeX】\n${d.prev_latex}\n\n【新版 LaTeX】\n${b.latex}`;
+  document.getElementById('jsonModal').classList.add('open');
+}
+
+function renderLeftMetaCell(b, refMap) {
+  const chars = b.meta?.zh_chars ? `${b.meta.zh_chars}字` : '';
+  const cites = b.citations || [];
+  const st = getReviewStatus(b.id);
+  const meta = REVIEW_STATUS_META[st];
+  const sel = state.selectedIds.has(b.id);
+  const diffInfo = getLatestDiffInfo(b.id);
+  let citeBadge = '';
+  if (cites.length > 0) {
+    const nums = cites.map(k => (refMap[k] ? refMap[k].ref_num : '?'));
+    const tip = cites.map(k => (refMap[k] ? refMap[k].plain_text : k)).join('\n');
+    citeBadge = `<button class="rcite" title="${esc(tip)}" onclick="showCiteDetails('${esc(b.id)}')">引[${nums.join(',')}]</button>`;
+  } else if (['sentence', 'abstract_cn', 'abstract_en', 'innovation'].includes(b.type)) {
+    citeBadge = `<span class="rcite-none">无引</span>`;
+  }
+  const prevSavedSt = state.reviews[b.id]?.status;
+  let pillTip = st === 'reviewed' ? '点击设为未审核' : '点击一键标为已审核';
+  if (st === 'changed' && diffInfo) {
+    const prevNote = (prevSavedSt && prevSavedSt !== 'unreviewed' && prevSavedSt !== 'changed')
+      ? `（原状态：${REVIEW_STATUS_META[prevSavedSt]?.full || prevSavedSt}）` : '';
+    const oldSnippet = diffInfo.kind === 'added' ? '【本次新增块】' : `旧版：${(diffInfo.prev_plain || '').slice(0, 80)}`;
+    pillTip = `最新改动${prevNote}\n${oldSnippet}\n点击一键确认为已审核`;
+  }
+  const revSplit = `<span class="rev-split st-${st}">
+    <button class="rev-pill" title="${esc(pillTip)}" onclick="toggleSingleReview('${esc(b.id)}')">${meta.short}</button>
+    <button class="rev-caret" title="选择标记状态（已审/新改动/延后/待实验/待改/未审）" onclick="openStatusMenu('${esc(b.id)}', event)">▾</button>
+  </span>`;
+  const diffLink = diffInfo
+    ? `<button class="r-link" style="color:#c2410c;font-weight:600;" onclick="showLatestDiffModal('${esc(b.id)}')">对比</button>`
+    : '';
+  return `<div class="cell-meta">
+    <div class="meta-id-row">
+      <input type="checkbox" class="sel-cb" ${sel ? 'checked' : ''} title="选中块（Shift+点击可连选）" onclick="toggleBlockSelect('${esc(b.id)}', event)">
+      <span class="rchars">${chars}</span>
+      <span class="rid" title="点击选中/取消（Shift+点击连选）" onclick="toggleBlockSelect('${esc(b.id)}', event)">${esc(b.id)}</span>
+    </div>
+    <div class="meta-id-row">${revSplit}${citeBadge}</div>
+    <div class="r-actions">
+      ${diffLink}
+      <button class="r-link" onclick="openJsonModal('${esc(b.id)}', false)">JSON</button>
+      <button class="r-link" onclick="openJsonModal('${esc(b.id)}', true)">LaTeX</button>
+      <button class="r-link" onclick="copySinglePrompt('${esc(b.id)}')">复制</button>
+    </div>
+  </div>`;
+}
+
+function renderMain() {
+  const main = document.getElementById('mainArea');
+  const sidebar = document.getElementById('sidebar');
+
+  if (state.tab === 'pdf') {
+    sidebar.classList.add('collapsed');
+    main.className = 'pdf-mode';
+    const b = state.build || {};
+    const statusHtml = b.ok
+      ? `<span class="status-ok">✅ 编译成功</span><span>${b.pages} 页 · ${b.zh_chars_pdf} 字 · ${b.elapsed_sec}s · 引文序 ${b.citation_check?.ok ? '39/39 通过' : '异常'} · ${b.timestamp || ''}</span>`
+      : `<span class="status-err">❌ 编译存在错误</span>`;
+    const errBox = (b.errors && b.errors.length)
+      ? `<div style="padding:8px 14px;background:#fff1f2;color:#be123c;font-size:12px;border-bottom:1px solid #fecdd3;max-height:130px;overflow:auto;">${b.errors.map(esc).join('<br>')}</div>`
+      : '';
+    main.innerHTML = `
+      <div class="pdf-toolbar">
+        <div class="pdf-status">${statusHtml}</div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-primary" onclick="triggerCompile()">🔄 重新编译</button>
+          <a class="btn btn-light" href="${withProject(`/api/pdf?t=${state.pdfCacheBust}`)}" target="_blank" style="text-decoration:none;">↗ 新标签打开</a>
+          <a class="btn btn-light" href="${withProject(`/api/jsonl/download`)}" download="paper.jsonl" style="text-decoration:none;">⬇ 下载 JSONL</a>
+        </div>
+      </div>
+      ${errBox}
+      <iframe class="pdf-frame" src="${withProject(`/api/pdf?t=${state.pdfCacheBust}`)}#view=FitH"></iframe>`;
+    return;
+  }
+
+  if (state.tab === 'versions') {
+    sidebar.classList.add('collapsed');
+    main.className = '';
+    const diffHtml = state.activeDiff ? renderDiffBox(state.activeDiff) : '';
+    const rows = state.versions.map(v => `
+      <div class="ver-row ${v.is_current_hash ? 'current' : ''}">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="rid" style="background:#0f172a;color:#fff;font-size:11.5px;padding:2px 7px;">${esc(v.version_id)}</span>
+            <strong>${esc(v.message)}</strong>
+            ${v.is_current_hash ? '<span class="chip active">当前一致</span>' : ''}
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">
+            ${esc(v.timestamp)} · ${esc(v.author)} · ${v.blocks} 块 · ${v.zh_chars} 字 · SHA256: <code>${esc((v.sha256||'').slice(0,12))}</code>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-light" onclick="viewVersionDiff('${esc(v.version_id)}')">查看 Diff</button>
+          <button class="btn btn-danger" onclick="doRollback('${esc(v.version_id)}')">⏪ 回溯</button>
+        </div>
+      </div>`).join('');
+    main.innerHTML = `<div class="ver-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3 style="margin:0;">版本快照管理与一键回溯</h3>
+        <button class="btn btn-primary" onclick="promptNewSnapshot()">💾 新建手动快照</button>
+      </div>
+      ${diffHtml}
+      ${rows}
+    </div>`;
+    return;
+  }
+
+  main.className = '';
+  const items = filteredBlocks();
+  const isOutline = (state.tab === 'outline');
+  if (!items.length) {
+    main.innerHTML = `<div class="doc-sheet"><div style="background:#fff;padding:30px;text-align:center;color:var(--muted);border-radius:8px;">无匹配块</div></div>`;
+    renderCommentRail();
+    return;
+  }
+
+  const refMap = getRefLookup();
+  const allVisibleSelected = items.length > 0 && items.every(b => state.selectedIds.has(b.id));
+  const rowsHtml = items.map((b, idx) => {
+    const prev = idx > 0 ? items[idx - 1] : null;
+    const hasC = hasAnyComment(b.id);
+    const st = getReviewStatus(b.id);
+    const sel = state.selectedIds.has(b.id);
+    let gapCls = '';
+    if (prev) {
+      if (['section', 'subsection'].includes(b.type)) gapCls = 'sec-gap';
+      else if (prev.para_id !== b.para_id) gapCls = 'para-gap';
+    }
+    const statusCls = st !== 'unreviewed' ? `is-${st}` : '';
+    const stateCls = [gapCls, hasC ? 'has-comment' : '', statusCls, sel ? 'is-selected' : ''].filter(Boolean).join(' ');
+    return `<div class="doc-row ${stateCls}" id="row-${esc(b.id)}">
+      ${renderLeftMetaCell(b, refMap)}
+      ${renderCenterCell(b, prev, isOutline)}
+      ${renderRightCommentCell(b)}
+    </div>`;
+  }).join('');
+
+  main.innerHTML = `<div class="doc-sheet">
+    <div class="col-header">
+      <div>
+        <input type="checkbox" style="width:13px;height:13px;accent-color:var(--primary);cursor:pointer;" ${allVisibleSelected ? 'checked' : ''} title="全选/取消当前可见块" onclick="toggleSelectAllVisible(this.checked)">
+        <span>选择 · 审核 · 块号</span>
+      </div>
+      <div>${isOutline ? '中间 · 逐句精炼大纲（已审块淡绿高亮）' : '中间 · 连续论文正文与内嵌图表（已审块淡绿高亮）'}</div>
+      <div>右侧 · 单句修改点评</div>
+    </div>
+    ${rowsHtml}
+  </div>`;
+  updateBatchBar();
+  renderCommentRail();
+}
+
+function renderDiffBox(d) {
+  if (d.identical) {
+    return `<div class="ver-row" style="background:var(--green-bg);border-color:#bbf7d0;"><strong>版本 ${esc(d.version_id)} 与当前 paper.jsonl 完全一致。</strong></div>`;
+  }
+  const chHtml = (d.changed || []).map(c => {
+    const lines = (c.diff || '').split('\n').map(ln => {
+      if (ln.startsWith('+') && !ln.startsWith('+++')) return `<span class="diff-add">${esc(ln)}</span>`;
+      if (ln.startsWith('-') && !ln.startsWith('---')) return `<span class="diff-del">${esc(ln)}</span>`;
+      return esc(ln);
+    }).join('\n');
+    return `<div style="margin-top:8px;"><strong>[${esc(c.id)}]</strong><div class="diff-pre">${lines}</div></div>`;
+  }).join('');
+  return `<div class="ver-row" style="display:block;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>差异：${esc(d.version_id)} → 当前 live</strong>
+      <button class="btn btn-light" onclick="state.activeDiff=null;renderMain();">关闭</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px;">新增 ${d.added.length} 块 ｜ 删除 ${d.removed.length} 块 ｜ 修改 ${d.changed.length} 块</div>
+    ${chHtml}
+  </div>`;
+}
+
+// Comment interactions
+function openCommentBox(bid) {
+  state.openEditors.add(bid);
+  renderMain();
+  setTimeout(() => {
+    const inp = document.getElementById('cinput-' + bid);
+    if (inp) inp.focus();
+  }, 20);
+}
+
+async function closeOrClearComment(bid) {
+  const cObj = state.comments[bid];
+  if (cObj && (cObj.comment || '').trim()) {
+    await apiPost('/api/comments', { block_id: bid, comment: '' });
+    delete state.comments[bid];
+    updateStats();
+    renderOutline();
+  }
+  state.openEditors.delete(bid);
+  renderMain();
+}
+
+const saveTimers = {};
+function scheduleSaveComment(bid) {
+  clearTimeout(saveTimers[bid]);
+  const lb = document.getElementById('csave-' + bid);
+  if (lb) lb.textContent = '保存中…';
+  saveTimers[bid] = setTimeout(() => saveBlockComment(bid), 400);
+}
+
+async function saveBlockComment(bid) {
+  const textEl = document.getElementById('cinput-' + bid);
+  const text = textEl ? textEl.value.trim() : ((state.comments[bid]?.comment) || '').trim();
+  const { data } = await apiPost('/api/comments', { block_id: bid, comment: text });
+  if (data.ok) {
+    state.comments = data.comments;
+    updateStats();
+    renderOutline();
+    const lb = document.getElementById('csave-' + bid);
+    const row = document.getElementById('row-' + bid);
+    if (lb) lb.textContent = text ? '已保存' : '已清空';
+    if (row) row.classList.toggle('has-comment', Boolean(text));
+  }
+}
+
+// Multi-select & Review status
+function toggleBlockSelect(bid, evt) {
+  const items = filteredBlocks();
+  const curIdx = items.findIndex(x => x.id === bid);
+  if (evt && evt.shiftKey && state.lastSelectedId) {
+    const lastIdx = items.findIndex(x => x.id === state.lastSelectedId);
+    if (curIdx >= 0 && lastIdx >= 0) {
+      const [lo, hi] = curIdx < lastIdx ? [curIdx, lastIdx] : [lastIdx, curIdx];
+      const shouldSelect = !state.selectedIds.has(bid);
+      for (let i = lo; i <= hi; i++) {
+        if (shouldSelect) state.selectedIds.add(items[i].id);
+        else state.selectedIds.delete(items[i].id);
+      }
+      state.lastSelectedId = bid;
+      renderMain();
+      return;
+    }
+  }
+  if (state.selectedIds.has(bid)) state.selectedIds.delete(bid);
+  else state.selectedIds.add(bid);
+  state.lastSelectedId = bid;
+  renderMain();
+}
+
+function toggleSelectAllVisible(checked) {
+  const items = filteredBlocks();
+  if (checked) items.forEach(b => state.selectedIds.add(b.id));
+  else items.forEach(b => state.selectedIds.delete(b.id));
+  renderMain();
+}
+function selectAllVisible() { toggleSelectAllVisible(true); }
+function invertSelection() {
+  filteredBlocks().forEach(b => {
+    if (state.selectedIds.has(b.id)) state.selectedIds.delete(b.id);
+    else state.selectedIds.add(b.id);
+  });
+  renderMain();
+}
+function clearSelection() {
+  state.selectedIds.clear();
+  state.lastSelectedId = null;
+  renderMain();
+}
+
+async function setReviewStatus(blockIds, statusVal) {
+  const ids = Array.from(new Set(blockIds)).filter(Boolean);
+  if (!ids.length) return;
+  const st = REVIEW_STATUS_META[statusVal] ? statusVal : (statusVal ? 'reviewed' : 'unreviewed');
+  const label = REVIEW_STATUS_META[st].full;
+  const nowIso = new Date().toISOString().slice(0, 19);
+  const curSha = (state.latestDiff && state.latestDiff.latest_sha) || '';
+  try {
+    const { status, data } = await apiPost('/api/reviews', { block_ids: ids, status: st, reviewed: st === 'reviewed', ack_sha: curSha });
+    if (status === 200 && data.ok) {
+      state.reviews = data.reviews || {};
+      try { localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(state.reviews)); } catch {}
+      updateStats();
+      renderOutline();
+      renderMain();
+      showToast(`已将 ${ids.length} 块标为「${label}」`);
+      return;
+    }
+  } catch {}
+  for (const bid of ids) {
+    if (st === 'unreviewed' && !getLatestDiffInfo(bid)) delete state.reviews[bid];
+    else state.reviews[bid] = { status: st, reviewed: st === 'reviewed', ack_sha: curSha, updated_at: nowIso };
+  }
+  try { localStorage.setItem(REVIEW_STORAGE_KEY, JSON.stringify(state.reviews)); } catch {}
+  updateStats();
+  renderOutline();
+  renderMain();
+  showToast(`已暂存本地（${ids.length} 块 → ${label}）；重启 ./studio start 后持久化至服务端`, 3200);
+}
+
+function toggleSingleReview(bid) {
+  const cur = getReviewStatus(bid);
+  setReviewStatus([bid], cur === 'reviewed' ? 'unreviewed' : 'reviewed');
+}
+
+function openStatusMenu(bid, evt) {
+  if (evt) evt.stopPropagation();
+  const menu = document.getElementById('statusMenu');
+  const cur = getReviewStatus(bid);
+  menu.innerHTML = REVIEW_STATUS_ORDER.map(st => {
+    const m = REVIEW_STATUS_META[st];
+    return `<button class="status-opt ${cur === st ? 'active' : ''}" onclick="pickBlockStatus('${esc(bid)}','${st}')">
+      <span class="status-swatch" style="background:${m.color};"></span>
+      <span>${m.short} · ${m.full}</span>
+    </button>`;
+  }).join('');
+  const rect = evt.currentTarget.getBoundingClientRect();
+  menu.style.left = Math.min(rect.left, window.innerWidth - 160) + 'px';
+  menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - 190) + 'px';
+  menu.classList.add('open');
+}
+
+function closeStatusMenu() {
+  const menu = document.getElementById('statusMenu');
+  if (menu) menu.classList.remove('open');
+}
+
+function pickBlockStatus(bid, st) {
+  closeStatusMenu();
+  setReviewStatus([bid], st);
+}
+
+async function markSelectedStatus(st) {
+  const ids = Array.from(state.selectedIds);
+  if (!ids.length) return;
+  await setReviewStatus(ids, st);
+}
+
+function copySelectedPrompt() {
+  const ids = state.blocks.filter(b => state.selectedIds.has(b.id)).map(b => b.id);
+  if (!ids.length) return;
+  copyText(buildFullPrompt(ids));
+}
+
+// Multi-block group comment interactions
+function openGroupCommentModal(gcId) {
+  let blockIds = [];
+  let initialText = '';
+  if (gcId) {
+    const g = (state.groupComments || []).find(x => x.id === gcId);
+    if (!g) return;
+    state.editingGroupId = g.id;
+    blockIds = state.blocks.filter(b => g.block_ids.includes(b.id)).map(b => b.id);
+    initialText = g.comment || '';
+  } else {
+    state.editingGroupId = null;
+    blockIds = state.blocks.filter(b => state.selectedIds.has(b.id)).map(b => b.id);
+    if (!blockIds.length) {
+      showToast('请先在左侧勾选要联合点评的多个块');
+      return;
+    }
+  }
+  state.editingGroupBlockIds = blockIds;
+  document.getElementById('gcModalTitle').textContent = state.editingGroupId
+    ? `编辑多块联合点评（${blockIds.length} 块）`
+    : `新建多块联合点评（已选 ${blockIds.length} 块）`;
+  document.getElementById('btnDeleteGroupComment').style.display = state.editingGroupId ? '' : 'none';
+  const listEl = document.getElementById('gcModalBlocks');
+  listEl.innerHTML = blockIds.map(id => {
+    const b = state.blocks.find(x => x.id === id);
+    const revTag = isReviewed(id) ? '<span class="rev-pill done" style="pointer-events:none;">✓ 已审</span>' : '';
+    return `<div class="gc-modal-item">
+      <span class="rid">${esc(id)}</span>
+      ${revTag}
+      <span class="gist-s">${esc(b ? b.gist : '')}</span>
+    </div>`;
+  }).join('');
+  const inp = document.getElementById('gcModalInput');
+  inp.value = initialText;
+  document.getElementById('groupCommentModal').classList.add('open');
+  setTimeout(() => inp.focus(), 30);
+}
+
+async function saveGroupComment(andCopy) {
+  const text = document.getElementById('gcModalInput').value.trim();
+  const blockIds = state.editingGroupBlockIds || [];
+  if (!blockIds.length) return;
+  if (!text) {
+    showToast('请先填写联合修改意见');
+    return;
+  }
+  const payload = { id: state.editingGroupId || '', block_ids: blockIds, comment: text };
+  let savedId = state.editingGroupId;
+  let synced = false;
+  try {
+    const { status, data } = await apiPost('/api/group_comments', payload);
+    if (status === 200 && data.ok) {
+      state.groupComments = data.group_comments || [];
+      if (!savedId && state.groupComments.length) {
+        savedId = state.groupComments[state.groupComments.length - 1].id;
+      }
+      synced = true;
+    }
+  } catch {}
+  if (!synced) {
+    const nowIso = new Date().toISOString().slice(0, 19);
+    if (savedId) {
+      const idx = state.groupComments.findIndex(x => x.id === savedId);
+      if (idx >= 0) state.groupComments[idx] = { id: savedId, block_ids: blockIds, comment: text, updated_at: nowIso };
+    } else {
+      savedId = 'GC-LOCAL-' + Date.now();
+      state.groupComments.push({ id: savedId, block_ids: blockIds, comment: text, updated_at: nowIso });
+    }
+  }
+  try { localStorage.setItem(GROUP_COMMENT_STORAGE_KEY, JSON.stringify(state.groupComments)); } catch {}
+  state.selectedIds.clear();
+  state.lastSelectedId = null;
+  updateStats();
+  renderOutline();
+  renderMain();
+  closeModal('groupCommentModal');
+  if (andCopy && savedId) {
+    copyGroupPrompt(savedId);
+  } else {
+    showToast(synced ? `已保存多块联合点评（${blockIds.length} 块）` : '已暂存本地；重启 ./studio start 后持久化至服务端', 3000);
+  }
+}
+
+async function deleteGroupComment(gcId) {
+  if (!gcId) return;
+  let synced = false;
+  try {
+    const { status, data } = await apiPost('/api/group_comments/delete', { id: gcId });
+    if (status === 200 && data.ok) {
+      state.groupComments = data.group_comments || [];
+      synced = true;
+    }
+  } catch {}
+  if (!synced) {
+    state.groupComments = (state.groupComments || []).filter(x => x.id !== gcId);
+  }
+  try { localStorage.setItem(GROUP_COMMENT_STORAGE_KEY, JSON.stringify(state.groupComments)); } catch {}
+  updateStats();
+  renderOutline();
+  renderMain();
+  showToast('已删除联合点评');
+}
+
+async function deleteCurrentGroupComment() {
+  if (!state.editingGroupId) return;
+  const id = state.editingGroupId;
+  closeModal('groupCommentModal');
+  await deleteGroupComment(id);
+}
+
+function copyGroupPrompt(gcId) {
+  copyText(buildFullPrompt(null, gcId));
+}
+
+// Prompt generation
+function buildFullPrompt(targetIds, singleGroupId) {
+  const idSet = Array.isArray(targetIds)
+    ? new Set(targetIds)
+    : (targetIds ? new Set([targetIds]) : null);
+  const blockOrder = new Map(state.blocks.map((b, i) => [b.id, i]));
+  const blockMap = new Map(state.blocks.map(b => [b.id, b]));
+  const items = [];
+  const touchedReviewed = new Set();
+
+  // 1. Single-block comments (skipped when exporting a single specific group comment)
+  if (!singleGroupId) {
+    for (const b of state.blocks) {
+      if (idSet && !idSet.has(b.id)) continue;
+      const c = state.comments[b.id];
+      const txt = (c?.comment || '').trim();
+      if (!txt && !idSet) continue;
+      const st = getReviewStatus(b.id);
+      if (st === 'reviewed') touchedReviewed.add(b.id);
+      const stTag = REVIEW_STATUS_META[st].promptTag;
+      items.push({
+        ord: blockOrder.get(b.id) ?? 999999,
+        line: `- 块 [${b.id}]（${stTag}${b.gist}）：${txt || '（请填写具体修改要求）'}`,
+      });
+    }
+  }
+
+  // 2. Multi-block group comments
+  for (const g of (state.groupComments || [])) {
+    if (singleGroupId && g.id !== singleGroupId) continue;
+    const txt = (g.comment || '').trim();
+    if (!txt) continue;
+    const orderedIds = (g.block_ids || [])
+      .filter(id => blockMap.has(id))
+      .sort((a, b) => (blockOrder.get(a) ?? 999999) - (blockOrder.get(b) ?? 999999));
+    if (!orderedIds.length) continue;
+    if (idSet && !singleGroupId && !orderedIds.some(id => idSet.has(id))) continue;
+    const revIds = orderedIds.filter(id => isReviewed(id));
+    revIds.forEach(id => touchedReviewed.add(id));
+    const gists = orderedIds.map(id => `${id}:${blockMap.get(id).gist}`).join('；');
+    const revNote = revIds.length ? `【含已审核块：${revIds.join(', ')}】` : '';
+    items.push({
+      ord: (blockOrder.get(orderedIds[0]) ?? 999999) - 0.1,
+      line: `- 联合块 [${orderedIds.join(', ')}]${revNote}（涉及句意：${gists}）：${txt}`,
+    });
+  }
+
+  items.sort((a, b) => a.ord - b.ord);
+  if (!items.length) {
+    return '当前尚无已填写的逐块或联合点评。请在右侧点击“+ 点评”，或左侧勾选多块后点击底部“💬 联合点评”填写修改意见，再一键复制。';
+  }
+
+  const reviewedList = Array.from(touchedReviewed)
+    .sort((a, b) => (blockOrder.get(a) ?? 999999) - (blockOrder.get(b) ?? 999999));
+  const reviewedBanner = reviewedList.length
+    ? [`⚠️ 本次修改直接涉及以下【已审核】块：[${reviewedList.join(', ')}]，改动时请务必谨慎！`, '']
+    : [];
+
+  return [
+    `请根据以下修改要求，更新论文 JSONL 源文件 \`${state.jsonlPath}\`：`,
+    `（要求：修改前先同步最新内容，修改对应句子的 \`latex\`/\`plain_text\`/\`gist\`/\`citations\` 字段保持一致，改完后运行 \`./studio compile --project ${state.projectId}\` 重新编译完整 PDF 并验证 0 报错、0 缺字、0 Overfull 且引文顺序正确。）`,
+    '',
+    ...reviewedBanner,
+    ...items.map(x => x.line),
+    '',
+    '补充要求：',
+    '1. 【已审核部分改动突出说明】如果本次修改涉及任何已审核块（包括上述标记为 `【已审核】` 的块，或为保持上下文连贯而联动改动的其他已审核块），请在回复最后单独开辟「⚠️ 已审核部分改动说明」小节，逐条突出列出被改动的已审核块 ID、改动前后对比及修改原因，方便我重点复核。',
+    `2. 【核心指导文档同步检查】如果本次修改涉及写作规范、方法架构或实验口径的调整，请先整理出对应的具体修改方案，并在最后询问我是否需要同步更新项目关联文档（${((state.project && state.project.guide_docs) || []).map(d => '\`' + d + '\`').join('、') || 'docs/快速上手与协作工作流.md'}）。`,
+  ].join('\n');
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => showToast('已复制到剪贴板')).catch(() => fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  showToast('已复制到剪贴板');
+}
+function copySinglePrompt(bid) { copyText(buildFullPrompt(bid)); }
+
+// Git pull latest
+async function triggerGitPull() {
+  const btn = document.getElementById('btnGitPull');
+  btn.disabled = true; btn.textContent = '⏳ 拉取中…';
+  try {
+    const { status, data } = await apiPost('/api/git/pull', {});
+    if (status === 404) {
+      showToast('请先在终端重启 ./studio start 以启用网页端 Git 拉取接口', 3800);
+      return;
+    }
+    if (!data.ok) {
+      alert('Git 拉取失败：\n' + (data.error || `HTTP ${status}`));
+      return;
+    }
+    state.git = data.after || state.git;
+    if (Array.isArray(data.blocks)) state.blocks = data.blocks;
+    if (data.comments) state.comments = data.comments;
+    if (Array.isArray(data.group_comments)) state.groupComments = data.group_comments;
+    if (data.reviews) state.reviews = data.reviews;
+    if (data.latest_diff) state.latestDiff = data.latest_diff;
+    if (data.build) state.build = data.build;
+    if (Array.isArray(data.versions)) state.versions = data.versions;
+    updateStats();
+    renderOutline();
+    renderMain();
+    if (!data.updated) {
+      showToast(`已是最新（${data.branch || 'main'} @ ${data.after?.sha || ''}）`, 2600);
+    } else {
+      const cnt = (data.pulled_commits || []).length;
+      const latestSubj = (data.pulled_commits && data.pulled_commits[0]?.subject) || '';
+      const extra = data.jsonl_changed ? '；paper.jsonl 已更新，可点击“编译 PDF”刷新预览' : '';
+      const uiHint = data.ui_changed ? '（检测到前端更新，建议刷新页面）' : '';
+      showToast(`已拉取 ${cnt} 个提交（→ ${data.after?.sha || ''} ${latestSubj.slice(0, 26)}）${extra}${uiHint}`, 4500);
+    }
+  } catch (err) {
+    alert('Git 拉取请求异常：' + err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = '⬇ 拉取 Git';
+  }
+}
+
+// Compile
+async function triggerCompile() {
+  const btn = document.getElementById('btnCompile');
+  btn.disabled = true; btn.textContent = '⏳ 编译中…';
+  try {
+    const { data } = await apiPost('/api/compile', {});
+    state.build = data;
+    state.pdfCacheBust = Date.now();
+    updateStats();
+    showToast(data.ok ? `编译成功：${data.pages} 页（${data.elapsed_sec}s）` : '编译失败，请查看日志', 3000);
+    setTab('pdf');
+  } finally {
+    btn.disabled = false; btn.textContent = '⚙️ 编译 PDF';
+  }
+}
+
+// Versions
+async function loadVersions() { state.versions = (await apiGet('/api/versions')).versions || []; }
+async function promptNewSnapshot() {
+  const msg = prompt('输入版本快照备注：', '阶段性保存');
+  if (msg === null) return;
+  const { data } = await apiPost('/api/versions/snapshot', { message: msg });
+  if (data.ok) { state.versions = data.versions; showToast(`已创建快照 ${data.snapshot.version_id}`); if (state.tab === 'versions') renderMain(); }
+}
+async function viewVersionDiff(vid) {
+  state.activeDiff = await apiGet('/api/versions/diff?version_id=' + encodeURIComponent(vid));
+  renderMain();
+}
+async function doRollback(vid) {
+  if (!confirm(`确定回溯 paper.jsonl 至 ${vid}？（系统会自动先备份当前版本）`)) return;
+  const { data } = await apiPost('/api/versions/rollback', { version_id: vid });
+  if (data.ok) {
+    state.versions = data.versions; state.blocks = data.blocks; state.activeDiff = null;
+    updateStats(); renderOutline(); renderMain();
+    showToast(`已回溯至 ${vid}，点击“编译 PDF”即可刷新成稿`);
+  }
+}
+
+// JSON / LaTeX modal
+function openJsonModal(bid, latexOnly) {
+  const b = state.blocks.find(x => x.id === bid);
+  if (!b) return;
+  state.editingBlockId = bid;
+  document.getElementById('jsonModalTitle').textContent = latexOnly ? `原始 LaTeX [${bid}]` : `编辑 JSON 块 [${bid}]`;
+  document.getElementById('jsonModalHint').textContent = latexOnly
+    ? '只读查看该块无损还原 PDF 所用的 LaTeX 源码；如需直接编辑请点右侧“JSON”。'
+    : '保存前会自动创建版本快照，支持随时回溯。';
+  document.getElementById('jsonCommitMsg').style.display = latexOnly ? 'none' : 'block';
+  document.getElementById('btnSaveJson').style.display = latexOnly ? 'none' : 'inline-flex';
+  document.getElementById('jsonEditor').readOnly = latexOnly;
+  document.getElementById('jsonCommitMsg').value = `微调块 ${bid}`;
+  document.getElementById('jsonEditor').value = latexOnly ? b.latex : JSON.stringify(b, null, 2);
+  document.getElementById('jsonModal').classList.add('open');
+}
+
+function setTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+  const sidebar = document.getElementById('sidebar');
+  if (tab === 'reader' || tab === 'outline') sidebar.classList.remove('collapsed');
+  updateBatchBar();
+  if (tab === 'versions') loadVersions().then(renderMain);
+  else renderMain();
+  renderCommentRail();
+}
+
+function renderProjectSelector() {
+  const sel = document.getElementById('projectSelect');
+  if (!sel) return;
+  sel.innerHTML = (state.projects || []).map(p => {
+    const label = `${p.id} (${p.template})`;
+    return `<option value="${esc(p.id)}" ${p.id === state.projectId ? 'selected' : ''}>${esc(label)}</option>`;
+  }).join('');
+}
+
+function renderTemplateGrid() {
+  const grid = document.getElementById('tplGrid');
+  if (!grid) return;
+  grid.innerHTML = (state.templates || []).map(t => {
+    const selCls = t.id === state.selectedNewTemplateId ? 'selected' : '';
+    const venues = (t.venue_examples || []).join(' · ');
+    return `<div class="tpl-card ${selCls}" onclick="pickNewTemplate('${esc(t.id)}')">
+      <div class="tpl-card-head">
+        <span class="tpl-name">${esc(t.name)}</span>
+        <span class="tpl-lang">${t.language === 'en' ? 'EN' : '中文'}</span>
+      </div>
+      <div class="tpl-venues">${esc(venues)}</div>
+      <div class="tpl-desc">${esc(t.description || '')}</div>
+    </div>`;
+  }).join('');
+}
+
+function pickNewTemplate(tid) {
+  state.selectedNewTemplateId = tid;
+  renderTemplateGrid();
+}
+
+function openNewProjectModal() {
+  document.getElementById('npIdInput').value = '';
+  document.getElementById('npTitleInput').value = '';
+  if (!state.selectedNewTemplateId && state.templates.length) {
+    state.selectedNewTemplateId = state.templates[0].id;
+  }
+  renderTemplateGrid();
+  document.getElementById('newProjectModal').classList.add('open');
+}
+
+async function submitNewProject() {
+  const pid = (document.getElementById('npIdInput').value || '').trim();
+  const title = (document.getElementById('npTitleInput').value || '').trim();
+  if (!pid) { alert('请填写项目目录 ID（例如 my_paper_2026）'); return; }
+  const btn = document.getElementById('btnConfirmNewProject');
+  btn.disabled = true; btn.textContent = '创建中…';
+  try {
+    const { status, data } = await apiPost('/api/projects/create', {
+      project_id: pid,
+      template_id: state.selectedNewTemplateId,
+      title: title || undefined,
+    });
+    if (!data.ok) {
+      alert('创建失败：' + (data.error || `HTTP ${status}`));
+      return;
+    }
+    closeModal('newProjectModal');
+    state.projectId = data.project.id;
+    const u = new URL(window.location.href);
+    u.searchParams.set('project', state.projectId);
+    window.history.replaceState({}, '', u.toString());
+    showToast(`已创建并切换到项目 ${state.projectId}`, 3000);
+    await init();
+  } finally {
+    btn.disabled = false; btn.textContent = '创建并切换';
+  }
+}
+
+async function switchProject(pid) {
+  state.projectId = pid;
+  state.selectedIds.clear();
+  state.openEditors.clear();
+  state.pdfCacheBust = Date.now();
+  const u = new URL(window.location.href);
+  u.searchParams.set('project', pid);
+  window.history.replaceState({}, '', u.toString());
+  await init();
+  showToast(`已切换至项目：${pid}`, 2200);
+}
+
+async function init() {
+  const data = await apiGet('/api/paper');
+  state.project = data.project || null;
+  state.template = data.template || null;
+  state.projects = data.projects || [];
+  state.templates = data.templates || [];
+  if (state.project && state.project.id) state.projectId = state.project.id;
+  renderProjectSelector();
+  state.blocks = data.blocks || [];
+  state.comments = data.comments || {};
+  if (Array.isArray(data.group_comments)) {
+    state.groupComments = data.group_comments;
+  } else {
+    try { state.groupComments = JSON.parse(localStorage.getItem(GROUP_COMMENT_STORAGE_KEY) || '[]'); } catch { state.groupComments = []; }
+  }
+  if (data.reviews && typeof data.reviews === 'object') {
+    state.reviews = data.reviews;
+  } else {
+    try { state.reviews = JSON.parse(localStorage.getItem(REVIEW_STORAGE_KEY) || '{}'); } catch { state.reviews = {}; }
+  }
+  if (data.latest_diff && typeof data.latest_diff === 'object') {
+    state.latestDiff = data.latest_diff;
+  }
+  state.build = data.build || {};
+  state.git = data.git || {};
+  state.jsonlPath = data.jsonl_path || '';
+  await loadVersions();
+  updateStats();
+  renderOutline();
+  renderMain();
+}
+
+document.addEventListener('click', () => closeStatusMenu());
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeStatusMenu();
+    if (state.selectedIds.size > 0 && !document.querySelector('.modal-bg.open')) {
+      clearSelection();
+    }
+  }
+});
+
+document.getElementById('btnToggleSide').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+});
+document.getElementById('projectSelect').addEventListener('change', e => switchProject(e.target.value));
+document.getElementById('btnNewProject').addEventListener('click', openNewProjectModal);
+document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+document.getElementById('searchInput').addEventListener('input', e => {
+  state.search = e.target.value; renderOutline();
+  if (state.tab === 'reader' || state.tab === 'outline') renderMain();
+});
+document.querySelectorAll('.chip[data-filter]').forEach(ch => ch.addEventListener('click', () => {
+  state.filter = ch.dataset.filter;
+  document.querySelectorAll('.chip[data-filter]').forEach(x => x.classList.toggle('active', x === ch));
+  renderOutline(); if (state.tab === 'reader' || state.tab === 'outline') renderMain();
+}));
+document.getElementById('chipHideRefs').addEventListener('click', e => {
+  state.hideRefs = !state.hideRefs;
+  e.target.classList.toggle('active', state.hideRefs);
+  renderOutline(); if (state.tab === 'reader' || state.tab === 'outline') renderMain();
+});
+document.getElementById('btnGitPull').addEventListener('click', triggerGitPull);
+document.getElementById('btnCompile').addEventListener('click', triggerCompile);
+document.getElementById('btnSnap').addEventListener('click', promptNewSnapshot);
+document.getElementById('btnPrompt').addEventListener('click', () => {
+  document.getElementById('promptText').value = buildFullPrompt();
+  document.getElementById('promptModal').classList.add('open');
+});
+document.getElementById('btnCopyPrompt').addEventListener('click', () => copyText(document.getElementById('promptText').value));
+document.getElementById('btnClearComments').addEventListener('click', async () => {
+  if (!confirm('确定清空所有逐块点评与多块联合点评？')) return;
+  const { data } = await apiPost('/api/comments/clear', {});
+  if (data.ok) {
+    state.comments = {};
+    state.groupComments = [];
+    try { localStorage.removeItem(GROUP_COMMENT_STORAGE_KEY); } catch {}
+    state.openEditors.clear();
+    updateStats(); renderOutline(); renderMain(); closeModal('promptModal'); showToast('已清空');
+  }
+});
+document.getElementById('btnSaveJson').addEventListener('click', async () => {
+  try {
+    const obj = JSON.parse(document.getElementById('jsonEditor').value);
+    const msg = document.getElementById('jsonCommitMsg').value.trim();
+    const { status, data } = await apiPost('/api/block/update', { id: state.editingBlockId, block: obj, message: msg });
+    if (status === 200 && data.ok) {
+      const i = state.blocks.findIndex(x => x.id === state.editingBlockId);
+      if (i >= 0) state.blocks[i] = data.block;
+      if (data.latest_diff) state.latestDiff = data.latest_diff;
+      updateStats(); renderOutline(); renderMain(); closeModal('jsonModal');
+      showToast(`已保存 [${state.editingBlockId}] 并建快照 ${data.snapshot.version_id}`);
+    } else alert('保存失败：' + (data.error || status));
+  } catch (err) { alert('JSON 格式错误：' + err.message); }
+});
+
+const COMMENT_RAIL_COLLAPSED_KEY = 'paper_studio_comment_rail_collapsed_v1';
+let _railScrollTimer = 0;
+let _railRaf = 0;
+
+function getOrderedCommentEntries() {
+  const indexMap = new Map();
+  state.blocks.forEach((b, i) => indexMap.set(b.id, i));
+  const total = Math.max(state.blocks.length - 1, 1);
+  const entries = [];
+
+  for (let i = 0; i < state.blocks.length; i++) {
+    const b = state.blocks[i];
+    const c = state.comments[b.id];
+    const text = c && typeof c.comment === 'string' ? c.comment.trim() : '';
+    if (text) {
+      entries.push({
+        key: 's:' + b.id,
+        kind: 'single',
+        anchorId: b.id,
+        anchorIdx: i,
+        anchorType: b.type || '',
+        pct: Math.min(97, Math.max(3, (i / total) * 100)),
+        label: b.id,
+        title: `[${b.id}] ${text}`,
+        snippet: text.replace(/\s+/g, ' '),
+      });
+    }
+  }
+
+  (state.groupComments || []).forEach(g => {
+    const text = g && typeof g.comment === 'string' ? g.comment.trim() : '';
+    if (!text) return;
+    const ids = (g.block_ids || []).filter(id => indexMap.has(id));
+    if (!ids.length) return;
+    ids.sort((a, b) => indexMap.get(a) - indexMap.get(b));
+    const anchorId = ids[0];
+    const anchorIdx = indexMap.get(anchorId);
+    const anchorBlock = state.blocks[anchorIdx];
+    const extra = ids.length > 1 ? ` +${ids.length - 1}` : '';
+    entries.push({
+      key: 'g:' + (g.id || ids.join(',')),
+      kind: 'group',
+      anchorId,
+      anchorIdx,
+      anchorType: anchorBlock?.type || '',
+      pct: Math.min(97, Math.max(3, (anchorIdx / total) * 100)),
+      label: `联合·${anchorId}${extra}`,
+      title: `[联合点评 ${ids.join(', ')}] ${text}`,
+      snippet: text.replace(/\s+/g, ' '),
+    });
+  });
+
+  entries.sort((a, b) => (a.anchorIdx - b.anchorIdx) || (a.kind === 'single' ? -1 : 1));
+  return entries;
+}
+
+function setRailCollapsed(collapsed) {
+  const rail = document.getElementById('commentRail');
+  if (!rail) return;
+  rail.classList.toggle('collapsed', collapsed);
+  try { localStorage.setItem(COMMENT_RAIL_COLLAPSED_KEY, collapsed ? '1' : '0'); } catch {}
+}
+
+function toggleCommentRail() {
+  const rail = document.getElementById('commentRail');
+  if (!rail) return;
+  setRailCollapsed(!rail.classList.contains('collapsed'));
+}
+
+function renderCommentRail() {
+  const rail = document.getElementById('commentRail');
+  if (!rail) return;
+  const entries = getOrderedCommentEntries();
+  const n = entries.length;
+
+  let activeIdx = entries.findIndex(e => e.key === state.activeCommentKey);
+  if (activeIdx < 0) state.activeCommentKey = null;
+
+  const badge = document.getElementById('railBadge');
+  const badgeMini = document.getElementById('railBadgeMini');
+  [badge, badgeMini].forEach(el => {
+    if (!el) return;
+    el.textContent = String(n);
+    el.classList.toggle('empty', n === 0);
+  });
+
+  rail.querySelectorAll('[data-rail-step]').forEach(btn => {
+    btn.disabled = (n === 0);
+  });
+
+  const posEl = document.getElementById('railPos');
+  const hintEl = document.getElementById('railHint');
+  if (posEl) posEl.textContent = n ? `${activeIdx >= 0 ? activeIdx + 1 : '–'} / ${n}` : '0 / 0';
+  if (hintEl) hintEl.textContent = (state.tab === 'pdf' || state.tab === 'versions') ? '点击跳回正文' : 'Alt+[ / ]';
+
+  const listEl = document.getElementById('railList');
+  const trackEl = document.getElementById('railTrack');
+  const trackMini = document.getElementById('railTrackMini');
+  if (!n) {
+    if (listEl) listEl.innerHTML = `<div class="rail-empty">暂无点评<br>点击句子右侧点评框添加后可在此快速定位</div>`;
+    if (trackEl) trackEl.innerHTML = '';
+    if (trackMini) trackMini.innerHTML = '';
+    return;
+  }
+
+  if (listEl) {
+    listEl.innerHTML = entries.map((e, idx) => {
+      const cls = ['rail-item', e.kind === 'group' ? 'is-group' : '', idx === activeIdx ? 'active' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-rail-key="${esc(e.key)}" title="${esc(e.title)}">
+        <div class="rail-item-top">
+          <span class="rail-idx">#${idx + 1}</span>
+          <span class="rail-id">${esc(e.label)}</span>
+        </div>
+        <div class="rail-snip">${esc(e.snippet)}</div>
+      </button>`;
+    }).join('');
+  }
+
+  const ticksHtml = entries.map((e, idx) => {
+    const cls = ['rail-tick', e.kind === 'group' ? 'is-group' : '', idx === activeIdx ? 'active' : ''].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" style="top:${e.pct.toFixed(2)}%" data-rail-key="${esc(e.key)}" title="${esc('#' + (idx + 1) + ' ' + e.title)}"></button>`;
+  }).join('');
+  if (trackEl) trackEl.innerHTML = ticksHtml;
+  if (trackMini) trackMini.innerHTML = ticksHtml;
+}
+
+function updateRailActiveVisual() {
+  const rail = document.getElementById('commentRail');
+  if (!rail) return;
+  const entries = getOrderedCommentEntries();
+  const activeIdx = entries.findIndex(e => e.key === state.activeCommentKey);
+  const posEl = document.getElementById('railPos');
+  if (posEl) posEl.textContent = entries.length ? `${activeIdx >= 0 ? activeIdx + 1 : '–'} / ${entries.length}` : '0 / 0';
+  rail.querySelectorAll('[data-rail-key]').forEach(el => {
+    const isAct = el.getAttribute('data-rail-key') === state.activeCommentKey;
+    el.classList.toggle('active', isAct);
+    if (isAct && el.classList.contains('rail-item')) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  });
+}
+
+function jumpToCommentByKey(key) {
+  const entries = getOrderedCommentEntries();
+  const entry = entries.find(e => e.key === key);
+  if (!entry) return;
+  state.activeCommentKey = entry.key;
+
+  let needRender = false;
+  let resetFilter = false;
+  if (state.tab !== 'reader' && state.tab !== 'outline') {
+    state.tab = 'reader';
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === 'reader'));
+    document.getElementById('sidebar')?.classList.remove('collapsed');
+    updateBatchBar();
+    needRender = true;
+  }
+
+  const visibleNow = filteredBlocks().some(b => b.id === entry.anchorId);
+  if (!visibleNow) {
+    if (state.filter !== 'all') {
+      state.filter = 'all';
+      document.querySelectorAll('.chip[data-filter]').forEach(x => x.classList.toggle('active', x.dataset.filter === 'all'));
+      resetFilter = true;
+    }
+    if (state.search) {
+      state.search = '';
+      const si = document.getElementById('searchInput');
+      if (si) si.value = '';
+      resetFilter = true;
+    }
+    if (state.hideRefs && !filteredBlocks().some(b => b.id === entry.anchorId)) {
+      state.hideRefs = false;
+      document.getElementById('chipHideRefs')?.classList.remove('active');
+      resetFilter = true;
+    }
+    if (resetFilter) {
+      renderOutline();
+      needRender = true;
+    }
+  }
+
+  if (needRender) renderMain();
+  else updateRailActiveVisual();
+
+  const row = document.getElementById('row-' + entry.anchorId);
+  if (!row) {
+    showToast(`未找到目标块 ${entry.anchorId}`);
+    return;
+  }
+
+  clearTimeout(_railScrollTimer);
+  _railScrollTimer = setTimeout(() => { _railScrollTimer = 0; }, 550);
+  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  row.classList.remove('jump-flash');
+  void row.offsetWidth;
+  row.classList.add('jump-flash');
+  setTimeout(() => row.classList.remove('jump-flash'), 1300);
+
+  const actItem = document.querySelector('#railList .rail-item.active');
+  if (actItem) actItem.scrollIntoView({ block: 'nearest' });
+
+  if (resetFilter) showToast(`已重置筛选并定位至 ${entry.label}`, 1800);
+}
+
+function stepComment(dir) {
+  const entries = getOrderedCommentEntries();
+  if (!entries.length) return;
+  let targetIdx = 0;
+  if (dir === 'first') {
+    targetIdx = 0;
+  } else if (dir === 'last') {
+    targetIdx = entries.length - 1;
+  } else {
+    const cur = entries.findIndex(e => e.key === state.activeCommentKey);
+    if (cur >= 0) {
+      targetIdx = dir === 'next' ? (cur + 1) % entries.length : (cur - 1 + entries.length) % entries.length;
+    } else if (state.tab === 'reader' || state.tab === 'outline') {
+      const main = document.getElementById('mainArea');
+      const refY = main ? main.getBoundingClientRect().top + main.clientHeight * 0.35 : 0;
+      if (dir === 'next') {
+        const found = entries.findIndex(e => {
+          const r = document.getElementById('row-' + e.anchorId);
+          return r && r.getBoundingClientRect().top > refY + 8;
+        });
+        targetIdx = found >= 0 ? found : 0;
+      } else {
+        let found = -1;
+        for (let i = entries.length - 1; i >= 0; i--) {
+          const r = document.getElementById('row-' + entries[i].anchorId);
+          if (r && r.getBoundingClientRect().top < refY - 8) { found = i; break; }
+        }
+        targetIdx = found >= 0 ? found : entries.length - 1;
+      }
+    } else {
+      targetIdx = dir === 'next' ? 0 : entries.length - 1;
+    }
+  }
+  jumpToCommentByKey(entries[targetIdx].key);
+}
+
+function syncRailWithViewport() {
+  if (_railScrollTimer || (state.tab !== 'reader' && state.tab !== 'outline')) return;
+  const entries = getOrderedCommentEntries();
+  if (!entries.length) return;
+  const main = document.getElementById('mainArea');
+  if (!main) return;
+  const rect = main.getBoundingClientRect();
+  const focusY = rect.top + rect.height * 0.35;
+  let best = null;
+  let bestDist = Infinity;
+  for (const e of entries) {
+    const row = document.getElementById('row-' + e.anchorId);
+    if (!row) continue;
+    const r = row.getBoundingClientRect();
+    if (r.bottom < rect.top || r.top > rect.bottom) continue;
+    const dist = Math.abs((r.top + r.bottom) / 2 - focusY);
+    if (dist < bestDist) { bestDist = dist; best = e; }
+  }
+  if (best && best.key !== state.activeCommentKey) {
+    state.activeCommentKey = best.key;
+    updateRailActiveVisual();
+  }
+}
+
+document.getElementById('commentRail')?.addEventListener('click', e => {
+  const actBtn = e.target.closest('[data-rail-action="toggle"]');
+  if (actBtn) { toggleCommentRail(); return; }
+  const stepBtn = e.target.closest('[data-rail-step]');
+  if (stepBtn && !stepBtn.disabled) { stepComment(stepBtn.getAttribute('data-rail-step')); return; }
+  const keyBtn = e.target.closest('[data-rail-key]');
+  if (keyBtn) { jumpToCommentByKey(keyBtn.getAttribute('data-rail-key')); }
+});
+
+document.getElementById('mainArea')?.addEventListener('scroll', () => {
+  if (_railRaf) return;
+  _railRaf = requestAnimationFrame(() => { _railRaf = 0; syncRailWithViewport(); });
+}, { passive: true });
+
+document.addEventListener('keydown', e => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || document.querySelector('.modal-bg.open')) return;
+  if (e.key === ']') { e.preventDefault(); stepComment('next'); }
+  else if (e.key === '[') { e.preventDefault(); stepComment('prev'); }
+  else if (e.key === 'Home') { e.preventDefault(); stepComment('first'); }
+  else if (e.key === 'End') { e.preventDefault(); stepComment('last'); }
+});
+
+try {
+  if (localStorage.getItem(COMMENT_RAIL_COLLAPSED_KEY) === '1') setRailCollapsed(true);
+} catch {}
+
+init();
+</script>
+</body>
+</html>

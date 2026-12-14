@@ -1,0 +1,27 @@
+\ProvidesPackage{style}[2026/12/14 Paper Studio ACM SIGCONF Style]
+\RequirePackage[left=0.75in,right=0.75in,top=0.75in,bottom=0.85in]{geometry}
+\RequirePackage{amsmath,amssymb,graphicx,booktabs,caption,hyperref,cite,xcolor}
+\setlength{\columnsep}{0.33in}
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{1.6ex plus 0.4ex minus 0.2ex}{0.7ex plus 0.2ex}{\normalfont\large\sffamily\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{1.2ex plus 0.3ex minus 0.2ex}{0.4ex plus 0.1ex}{\normalfont\normalsize\sffamily\bfseries}}
+\captionsetup{font=small,labelfont={sf,bf}}
+\gdef\@papertitle{}
+\gdef\@paperauthors{}
+\newcommand{\PaperTitle}[1]{\gdef\@papertitle{#1}}
+\newcommand{\PaperAuthors}[1]{\gdef\@paperauthors{#1}}
+\newcommand{\PaperMaketitle}{%
+  \begin{flushleft}
+    {\LARGE\sffamily\bfseries \@papertitle \par}
+    \vspace{0.6em}
+    {\normalsize \@paperauthors \par}
+    \vspace{0.5em}
+    \noindent\rule{\textwidth}{0.5pt}
+    \vspace{0.4em}
+  \end{flushleft}
+}
+\newenvironment{PaperAbstract}{%
+  \par\noindent{\small\sffamily\bfseries ABSTRACT}\par\vspace{0.2em}\noindent\small
+}{\par\vspace{0.4em}}
+\newcommand{\PaperCCS}[1]{\par\noindent{\footnotesize\sffamily\bfseries CCS CONCEPTS: }{\footnotesize #1}\par\vspace{0.25em}}
+\newcommand{\PaperKeywords}[1]{\par\noindent{\footnotesize\sffamily\bfseries KEYWORDS: }{\footnotesize #1}\par\vspace{0.4em}}
+\hypersetup{colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black}
